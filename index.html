@@ -773,6 +773,8 @@
     function updateCentury() {
       selectedCentury = Number(range.value);
       if (modernReferenceLayer) modernReferenceLayer.show = selectedCentury === 21;
+      if (modernStreetLayer) modernStreetLayer.show = selectedCentury === 21;
+      if (satelliteLayer) satelliteLayer.show = selectedCentury !== 21;
       centuryDisplay.textContent = centuryText(selectedCentury);
       periodValue.textContent = selectedCentury === 0
         ? (currentLanguage === 'id' ? 'Sebelum Masehi' : 'Before Common Era')
@@ -974,7 +976,6 @@
       scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
 
       let fallbackAdded = false;
-      let satelliteLayer = null;
 
       function addFallbackMap(reason) {
         if (fallbackAdded || !viewer || viewer.isDestroyed()) return;
@@ -1012,6 +1013,24 @@
       } catch (error) {
         console.error('Gagal memuat Esri World Imagery:', error);
         addFallbackMap('Layanan Esri gagal dihubungi.');
+      }
+
+      // Use a road-and-place basemap for the 21st century; retain imagery for historical eras.
+      try {
+        const streetProvider = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
+          'https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer'
+        );
+        modernStreetLayer = viewer.imageryLayers.addImageryProvider(streetProvider, 0);
+        modernStreetLayer.show = selectedCentury === 21;
+        if (satelliteLayer) satelliteLayer.show = selectedCentury !== 21;
+        if (streetProvider.errorEvent) {
+          streetProvider.errorEvent.addEventListener(() => {
+            setMapStatus('Peta jalan modern Esri gagal dimuat.');
+          });
+        }
+      } catch (error) {
+        console.error('Gagal memuat Esri World Street Map:', error);
+        setMapStatus('Peta jalan modern gagal dimuat; citra dasar tetap digunakan.');
       }
 
       // Modern place labels are shown only for the present-day map.

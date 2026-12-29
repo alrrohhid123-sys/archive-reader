@@ -1479,6 +1479,7 @@
       }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
       document.getElementById('resetMap').addEventListener('click', () => {
+        window.dispatchEvent(new Event('archive:map-location-selected'));
         viewer.camera.flyTo({ ...initialView, duration: 1.1 });
         if (selectedMarker) {
           viewer.entities.remove(selectedMarker);

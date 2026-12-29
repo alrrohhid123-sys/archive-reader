@@ -283,6 +283,7 @@
   if(articleTitle){
    const articleLanguage=articleKey?(articleKey==='idwiki'?'id':'en'):l;
    const a=document.createElement('a');
+   a.className='search-article-link';
    a.href='reader.html?lang='+articleLanguage+'&title='+encodeURIComponent(articleTitle)+'&from='+encodeURIComponent(item.label||item.id);
    a.textContent=w.article;
    links.appendChild(a);

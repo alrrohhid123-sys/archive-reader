@@ -198,3 +198,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .source-state.is-reference{background:#f1f1ee;color:#81867d}
 
 .search-hint{margin:9px 0 0 14px;font:9px Inter,Arial,sans-serif;color:#92998f}
+
+
+.skip-link{position:absolute;z-index:100;top:-60px;left:16px;padding:10px 14px;border-radius:8px;background:#fffefa;color:#344b3c;border:1px solid #dce2d9;font:11px Inter,Arial,sans-serif;box-shadow:var(--ar-shadow)}
+.skip-link:focus{top:12px}

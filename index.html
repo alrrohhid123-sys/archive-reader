@@ -867,6 +867,8 @@
         ? 'Klik globe untuk menelusuri catatan sejarah di sekitar titik yang dipilih.'
         : 'Click the globe to explore historical records around the selected point.';
       document.getElementById('coordinateValue').textContent = '—';
+      const coordinateLabel = document.getElementById('coordinateLabel');
+      if (coordinateLabel) coordinateLabel.textContent = currentLanguage === 'id' ? 'Koordinat' : 'Coordinates';
     }
 
    

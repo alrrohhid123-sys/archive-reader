@@ -891,6 +891,189 @@
       return (century - 1) * 100 + 50;
     }
 
+    function wikidataTimeYear(statement, qualifier) {
+      const claim = qualifier
+        ? statement?.qualifiers?.[qualifier]?.[0]?.datavalue?.value?.time
+        : statement?.mainsnak?.datavalue?.value?.time;
+      const match = typeof claim === 'string' ? claim.match(/([+-])(\\d+)-/) : null;
+      if (!match) return null;
+      const year = Number(match[1] + match[2]);
+      return Number.isFinite(year) ? year : null;
+    }
+
+    async function fetchWikidataItems(ids, props = 'labels|descriptions|claims|sitelinks') {
+      const unique = [...new Set(ids)].filter(id => /^Q\\d+$/.test(id)).slice(0, 35);
+      if (!unique.length) return {};
+      const url = new URL('https://www.wikidata.org/w/api.php');
+      url.search = new URLSearchParams({
+        action: 'wbgetentities', ids: unique.join('|'), props,
+        languages: currentLanguage + '|en', format: 'json', origin: '*'
+      });
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Wikidata entity request failed: ' + response.status);
+      return (await response.json()).entities || {};
+    }
+
+    async function findHistoricalPolity(name) {
+      const url = new URL('https://www.wikidata.org/w/api.php');
+      url.search = new URLSearchParams({
+        action: 'wbsearchentities', search: name, language: currentLanguage,
+        uselang: currentLanguage, type: 'item', limit: '12', format: 'json', origin: '*'
+      });
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Wikidata search failed: ' + response.status);
+      const results = (await response.json()).search || [];
+      const normalize = value => String(value || '').normalize('NFKD').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+      const target = normalize(name);
+      const exact = results.find(item => normalize(item.label) === target);
+      const candidate = exact || results.find(item => normalize(item.label).includes(target) || target.includes(normalize(item.label)));
+      if (!candidate?.id) return null;
+      const entities = await fetchWikidataItems([candidate.id]);
+      const entity = entities[candidate.id];
+      if (!entity) return null;
+      const claims = entity.claims || {};
+      const ids = ['P36','P35','P17','P30','P150','P138','P31'].flatMap(property =>
+        (claims[property] || []).map(statement => statement.mainsnak?.datavalue?.value?.id).filter(Boolean)
+      );
+      const related = await fetchWikidataItems(ids, 'labels|descriptions');
+      const labelFor = id => related[id]?.labels?.[currentLanguage]?.value || related[id]?.labels?.en?.value || id;
+      const valuesFor = property => [...new Set((claims[property] || [])
+        .map(statement => statement.mainsnak?.datavalue?.value?.id).filter(Boolean))]
+        .map(labelFor);
+      const firstYear = properties => {
+        for (const property of properties) {
+          const years = (claims[property] || []).map(statement => wikidataTimeYear(statement)).filter(Number.isFinite);
+          if (years.length) return Math.min(...years);
+        }
+        return null;
+      };
+      const lastYear = properties => {
+        for (const property of properties) {
+          const years = (claims[property] || []).map(statement => wikidataTimeYear(statement)).filter(Number.isFinite);
+          if (years.length) return Math.max(...years);
+        }
+        return null;
+      };
+      const start = firstYear(['P571','P580']);
+      const end = lastYear(['P576','P582']);
+      const description = entity.descriptions?.[currentLanguage]?.value || entity.descriptions?.en?.value || '';
+      const sitelink = entity.sitelinks?.[currentLanguage === 'id' ? 'idwiki' : 'enwiki'] || entity.sitelinks?.enwiki || entity.sitelinks?.idwiki;
+      return {
+        id: candidate.id,
+        label: entity.labels?.[currentLanguage]?.value || entity.labels?.en?.value || candidate.label,
+        description, start, end,
+        types: valuesFor('P31'),
+        capital: valuesFor('P36'),
+        rulers: valuesFor('P35'),
+        countries: valuesFor('P17'),
+        regions: valuesFor('P30'),
+        subdivisions: valuesFor('P150'),
+        namedAfter: valuesFor('P138'),
+        article: sitelink ? 'https://' + (sitelink.site === 'idwiki' ? 'id' : 'en') + '.wikipedia.org/wiki/' + encodeURIComponent(sitelink.title.replace(/ /g, '_')) : null
+      };
+    }
+
+    async function showHistoricalPolity(entity, lat, lng) {
+      const rawName = entity.properties?.Name?.getValue?.();
+      const name = typeof rawName === 'string' ? rawName.trim() : '';
+      const rawYear = entity.properties?.Year?.getValue?.();
+      const snapshot = Number.isFinite(Number(rawYear)) ? Number(rawYear) : historicalTargetYear(selectedCentury);
+      const type = entity.properties?.Type?.getValue?.();
+      const title = name || (currentLanguage === 'id' ? 'Wilayah historis' : 'Historical territory');
+      const panelTitle = document.getElementById('locationTitle');
+      const description = document.getElementById('locationDescription');
+      const count = document.getElementById('nearbyCount');
+      const list = document.getElementById('nearbyHistory');
+      const coordinateLabel = document.getElementById('coordinateLabel');
+      panelTitle.textContent = title;
+      description.textContent = currentLanguage === 'id'
+        ? 'Wilayah ini dipilih dari rekonstruksi batas historis Cliopatria v1.2. Sedang memuat identitas politik dan catatan sejarah terkait.'
+        : 'This territory was selected from the Cliopatria v1.2 historical boundary reconstruction. Loading its political identity and related historical records.';
+      if (coordinateLabel) coordinateLabel.textContent = currentLanguage === 'id' ? 'Titik pilihan' : 'Selected point';
+      document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
+      document.getElementById('periodValue').textContent = snapshot < 0
+        ? Math.abs(snapshot) + (currentLanguage === 'id' ? ' SM' : ' BCE')
+        : snapshot + (currentLanguage === 'id' ? ' M' : ' CE');
+      count.textContent = '…';
+      list.replaceChildren();
+      const loading = document.createElement('p');
+      loading.className = 'nearby-empty';
+      loading.textContent = currentLanguage === 'id' ? 'Mencari data kerajaan/negara…' : 'Looking up kingdom/state data…';
+      list.appendChild(loading);
+      try {
+        const polity = name ? await findHistoricalPolity(name) : null;
+        list.replaceChildren();
+        count.textContent = polity ? '1' : '0';
+        const card = document.createElement('article');
+        card.className = 'nearby-item';
+        const heading = document.createElement('strong');
+        heading.textContent = polity?.label || title;
+        heading.style.font = '16px Georgia, serif';
+        card.appendChild(heading);
+        const summary = document.createElement('p');
+        summary.textContent = polity?.description || (currentLanguage === 'id'
+          ? 'Deskripsi ensiklopedis belum tersedia untuk entitas ini. Nama dan periode snapshot berasal dari lapisan rekonstruksi Cliopatria.'
+          : 'No encyclopedic description is available for this entity. Its name and snapshot period come from the Cliopatria reconstruction layer.');
+        card.appendChild(summary);
+        const formatYear = value => value <= 0
+          ? Math.abs(value) + (currentLanguage === 'id' ? ' SM' : ' BCE')
+          : value + (currentLanguage === 'id' ? ' M' : ' CE');
+        const rows = [];
+        if (polity?.types?.length) rows.push([currentLanguage === 'id' ? 'Jenis entitas' : 'Entity type', polity.types.join(', ')]);
+        if (polity?.start !== null && polity?.start !== undefined) rows.push([currentLanguage === 'id' ? 'Berdiri' : 'Established', formatYear(polity.start)]);
+        if (polity?.end !== null && polity?.end !== undefined) rows.push([currentLanguage === 'id' ? 'Berakhir' : 'Ended', formatYear(polity.end)]);
+        if (polity?.capital?.length) rows.push([currentLanguage === 'id' ? 'Ibu kota' : 'Capital', polity.capital.join(', ')]);
+        if (polity?.rulers?.length) rows.push([currentLanguage === 'id' ? 'Penguasa tercatat' : 'Recorded rulers', polity.rulers.slice(0, 5).join(', ')]);
+        if (polity?.countries?.length) rows.push([currentLanguage === 'id' ? 'Negara terkait' : 'Associated states', polity.countries.join(', ')]);
+        if (polity?.regions?.length) rows.push([currentLanguage === 'id' ? 'Kawasan' : 'Region', polity.regions.join(', ')]);
+        if (polity?.subdivisions?.length) rows.push([currentLanguage === 'id' ? 'Wilayah bagian' : 'Subdivisions', polity.subdivisions.slice(0, 8).join(', ')]);
+        if (polity?.namedAfter?.length) rows.push([currentLanguage === 'id' ? 'Dinamai dari' : 'Named after', polity.namedAfter.join(', ')]);
+        rows.forEach(([label, value]) => {
+          const row = document.createElement('div');
+          row.className = 'detail-row';
+          const key = document.createElement('span'); key.textContent = label;
+          const val = document.createElement('span'); val.textContent = value;
+          row.append(key, val); card.appendChild(row);
+        });
+        const provenance = document.createElement('p');
+        provenance.className = 'nearby-date';
+        provenance.textContent = (currentLanguage === 'id'
+          ? 'Peta: Cliopatria v1.2 · Detail: '
+          : 'Map: Cliopatria v1.2 · Details: ') + (polity ? 'Wikidata' : (currentLanguage === 'id' ? 'belum ditemukan di Wikidata' : 'not found in Wikidata'));
+        card.appendChild(provenance);
+        if (polity?.id) {
+          const source = document.createElement('a');
+          source.href = 'https://www.wikidata.org/wiki/' + polity.id;
+          source.target = '_blank'; source.rel = 'noopener noreferrer';
+          source.textContent = currentLanguage === 'id' ? 'Buka sumber Wikidata ↗' : 'Open Wikidata source ↗';
+          card.appendChild(source);
+        }
+        if (polity?.article) {
+          const article = document.createElement('a');
+          article.href = polity.article; article.target = '_blank'; article.rel = 'noopener noreferrer';
+          article.textContent = currentLanguage === 'id' ? 'Baca artikel ensiklopedia ↗' : 'Read encyclopedia article ↗';
+          card.appendChild(article);
+        }
+        list.appendChild(card);
+        const note = document.createElement('p');
+        note.className = 'nearby-empty';
+        note.textContent = currentLanguage === 'id'
+          ? 'Catatan: batas Cliopatria bersifat rekonstruksi indikatif. Detail Wikidata dapat tidak lengkap; ibu kota/penguasa ditampilkan hanya jika tercatat dan tidak otomatis dianggap berlaku sepanjang seluruh periode.'
+          : 'Note: Cliopatria boundaries are indicative reconstructions. Wikidata details may be incomplete; capitals/rulers are shown only when recorded and are not assumed to apply throughout the entire period.';
+        list.appendChild(note);
+      } catch (error) {
+        console.error('Historical polity lookup failed:', error);
+        count.textContent = '0';
+        list.replaceChildren();
+        const fallback = document.createElement('p');
+        fallback.className = 'nearby-empty';
+        fallback.textContent = currentLanguage === 'id'
+          ? 'Wilayah berhasil dikenali dari peta, tetapi detail Wikidata gagal dimuat. Coba lagi setelah koneksi pulih.'
+          : 'The territory was identified on the map, but Wikidata details could not be loaded. Try again when the connection is available.';
+        list.appendChild(fallback);
+      }
+    }
+
     function setHistoricalStatus(message) {
       const status = document.getElementById('historicalStatus');
       if (status) status.textContent = message;
@@ -1501,15 +1684,33 @@
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
         const lng = Cesium.Math.toDegrees(cartographic.longitude);
         window.dispatchEvent(new Event('archive:map-location-selected'));
-        if (selectedMarker) viewer.entities.remove(selectedMarker);
+        if (selectedMarker) { viewer.entities.remove(selectedMarker); selectedMarker = null; }
+
+        if (selectedCentury !== 21 && historicalDataSource) {
+          const picked = viewer.scene.pick(movement.position);
+          const pickedEntity = picked?.id || picked?.primitive?.id;
+          if (pickedEntity?.polygon && pickedEntity.properties?.Name) {
+            showHistoricalPolity(pickedEntity, lat, lng);
+            return;
+          }
+        }
+
         selectedMarker = viewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(lng, lat), point: { pixelSize: 10, color: Cesium.Color.fromCssColorString('#a58b57'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
         document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Memuat lokasi…' : 'Loading location…';
-        document.getElementById('locationDescription').textContent = currentLanguage === 'id' ? 'Mengidentifikasi tempat dan menelusuri catatan sejarah di sekitarnya.' : 'Identifying the place and searching nearby historical records.';
+        document.getElementById('locationDescription').textContent = currentLanguage === 'id'
+          ? (selectedCentury === 21 ? 'Menelusuri situs sejarah dan warisan budaya resmi di sekitar titik ini.' : 'Tidak ada poligon kerajaan/negara yang terpilih. Menampilkan koordinat titik; klik area berwarna pada peta historis untuk memilih entitas.')
+          : (selectedCentury === 21 ? 'Searching official historical and heritage sites near this point.' : 'No kingdom/state polygon was selected. Showing point coordinates; click a colored area on the historical map to select an entity.');
         const coordinateLabel = document.getElementById('coordinateLabel');
         if (coordinateLabel) coordinateLabel.textContent = currentLanguage === 'id' ? 'Koordinat' : 'Coordinates';
         document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
-        document.getElementById('periodValue').textContent = currentLanguage === 'id' ? 'Belum ditentukan' : 'Not determined';
-        loadNearbyHistory(lat, lng);
+        document.getElementById('periodValue').textContent = selectedCentury === 21
+          ? (currentLanguage === 'id' ? 'Abad ke-21' : '21st century')
+          : (currentLanguage === 'id' ? 'Abad ke-' + selectedCentury : selectedCentury + 'th century');
+        if (selectedCentury === 21) loadNearbyHistory(lat, lng);
+        else {
+          document.getElementById('nearbyCount').textContent = '0';
+          document.getElementById('nearbyHistory').replaceChildren();
+        }
       }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
       document.getElementById('resetMap').addEventListener('click', () => {

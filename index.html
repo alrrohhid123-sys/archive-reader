@@ -772,6 +772,7 @@
 
     function updateCentury() {
       selectedCentury = Number(range.value);
+      if (modernReferenceLayer) modernReferenceLayer.show = selectedCentury === 21;
       centuryDisplay.textContent = centuryText(selectedCentury);
       periodValue.textContent = selectedCentury === 0
         ? (currentLanguage === 'id' ? 'Sebelum Masehi' : 'Before Common Era')
@@ -822,6 +823,18 @@
     async function loadHistoricalSnapshot(requestedYear) {
       if (!viewer || viewer.isDestroyed()) return;
       const requestId = ++historicalRequestId;
+      if (selectedCentury === 21) {
+        if (historicalDataSource) {
+          viewer.dataSources.remove(historicalDataSource, true);
+          historicalDataSource = null;
+        }
+        if (modernReferenceLayer) modernReferenceLayer.show = true;
+        setHistoricalStatus(currentLanguage === 'id'
+          ? 'PETA MODERN · ESRI WORLD IMAGERY & NAMA TEMPAT TERKINI'
+          : 'MODERN MAP · ESRI WORLD IMAGERY & CURRENT PLACE NAMES');
+        return;
+      }
+      if (modernReferenceLayer) modernReferenceLayer.show = false;
       setHistoricalStatus(currentLanguage === 'id' ? 'MEMUAT LAPISAN WILAYAH HISTORIS…' : 'LOADING HISTORICAL TERRITORIES…');
       try {
         if (!historicalYearsPromise) {
@@ -1001,8 +1014,22 @@
         addFallbackMap('Layanan Esri gagal dihubungi.');
       }
 
-      // Modern Esri place labels are intentionally omitted. Historical names
-      // are supplied by the selected Cliopatria snapshot instead.
+      // Modern place labels are shown only for the present-day map.
+      try {
+        const referenceProvider = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
+          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer'
+        );
+        modernReferenceLayer = viewer.imageryLayers.addImageryProvider(referenceProvider);
+        modernReferenceLayer.show = selectedCentury === 21;
+        if (referenceProvider.errorEvent) {
+          referenceProvider.errorEvent.addEventListener(() => {
+            setMapStatus('Lapisan nama tempat modern gagal dimuat.');
+          });
+        }
+      } catch (error) {
+        console.error('Gagal memuat label modern Esri:', error);
+        setMapStatus('Nama tempat modern Esri gagal dimuat.');
+      }
 
       let locationRequest = 0;
       async function loadNearbyHistory(lat, lng) {

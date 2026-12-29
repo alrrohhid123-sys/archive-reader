@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f3f0e8">
   <title>Archive Reader — Historical Atlas</title>
   <link rel="preconnect" href="https://cesium.com">
-  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="preconnect" href="https://server.arcgisonline.com">
   <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.125/Build/Cesium/Widgets/widgets.css">
   <style>
     :root {
@@ -84,11 +84,17 @@
     }
     .tool-button:hover { background: #eeece3; }
     .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; min-height: 510px; }
-    #map { height: 510px; min-height: 510px; position: relative; overflow: hidden; background: #dce3e5; z-index: 1; }
+    #map { height: 510px; min-height: 510px; position: relative; overflow: hidden; background: radial-gradient(circle at 48% 44%, #18384b 0%, #091824 62%, #050d15 100%); z-index: 1; }
     #map .cesium-viewer, #map .cesium-widget, #map canvas { width: 100%; height: 100%; }
     #map .cesium-viewer-bottom { left: 8px; right: 8px; }
     #map .cesium-credit-logoContainer { display: none; }
-    #map .cesium-credit-textContainer { font-size: 9px; }
+    #map .cesium-credit-textContainer { font-size: 9px; color: rgba(255,255,255,.72); text-shadow: 0 1px 3px #000; }
+    #map .cesium-viewer-bottom { bottom: 5px; }
+    #map .cesium-widget-credits { color: rgba(255,255,255,.72); }
+    .globe-caption { position:absolute; z-index:5; left:18px; top:16px; pointer-events:none; color:rgba(255,255,255,.88); text-shadow:0 1px 8px rgba(0,0,0,.75); font-size:9px; letter-spacing:.19em; text-transform:uppercase; }
+    .globe-caption strong { display:block; margin-bottom:5px; font:17px Georgia,serif; letter-spacing:.06em; font-weight:400; }
+    .globe-scale { position:absolute; z-index:5; right:17px; bottom:20px; pointer-events:none; color:rgba(255,255,255,.76); text-shadow:0 1px 5px #000; font-size:9px; letter-spacing:.12em; text-transform:uppercase; text-align:right; }
+    .globe-scale:before { content:''; display:block; width:42px; height:1px; background:rgba(255,255,255,.72); margin:0 0 7px auto; }
     .side-panel { border-left: 1px solid var(--line); padding: 24px 22px; display: flex; flex-direction: column; }
     .panel-label { color: var(--gold); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; }
     .panel-title { font: 25px/1.2 var(--serif); margin: 12px 0 9px; }
@@ -195,7 +201,10 @@
         </div>
 
         <div class="map-layout">
-          <div id="map" aria-label="Map of the world"></div>
+          <div id="map" aria-label="Interactive three-dimensional globe">
+            <div class="globe-caption"><strong>EARTH</strong><span>GLOBAL GEOGRAPHIC VIEW</span></div>
+            <div class="globe-scale">3D INTERACTIVE GLOBE</div>
+          </div>
           <aside class="side-panel" aria-live="polite">
             <div class="panel-label" data-id="LOKASI TERPILIH" data-en="SELECTED LOCATION">LOKASI TERPILIH</div>
             <h2 class="panel-title" id="locationTitle" data-id="Pilih titik pada peta" data-en="Select a point on the map">Pilih titik pada peta</h2>
@@ -286,14 +295,15 @@
     }
 
     if (window.Cesium) {
-      // Esri World Street Map: global street basemap with English-default place labels.
-      const worldImagery = new Cesium.UrlTemplateImageryProvider({
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-        credit: 'Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCAN, Esri Japan, METI, Esri China (Hong Kong), NOSTRA, © OpenStreetMap contributors, and the GIS User Community.'
+      // Satellite imagery supplies the globe texture; a separate reference layer adds place names and borders.
+      const satelliteImagery = new Cesium.UrlTemplateImageryProvider({
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        maximumLevel: 19,
+        credit: 'Imagery © Esri and its data partners.'
       });
 
       viewer = new Cesium.Viewer('map', {
-        imageryProvider: worldImagery,
+        imageryProvider: satelliteImagery,
         baseLayerPicker: false,
         geocoder: false,
         homeButton: false,
@@ -308,14 +318,29 @@
         shouldAnimate: true
       });
 
+      // Geographic reference overlay: country boundaries and English place labels.
+      // Esri's public reference service is used as a visual reference only, not as historical borders.
+      const placeReference = new Cesium.UrlTemplateImageryProvider({
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        maximumLevel: 19,
+        credit: 'Place names and boundaries © Esri.'
+      });
+      const referenceLayer = viewer.imageryLayers.addImageryProvider(placeReference);
+      referenceLayer.alpha = 0.94;
+
       viewer.scene.globe.enableLighting = true;
       viewer.scene.globe.showGroundAtmosphere = true;
+      viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#102b3b');
       viewer.scene.skyAtmosphere.show = true;
-      viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#dce3e5');
+      viewer.scene.skyAtmosphere.hueShift = -0.035;
+      viewer.scene.skyAtmosphere.saturationShift = 0.12;
+      viewer.scene.skyAtmosphere.brightnessShift = -0.08;
+      viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#06121d');
+      viewer.scene.globe.depthTestAgainstTerrain = false;
       viewer.scene.screenSpaceCameraController.minimumZoomDistance = 150000;
       viewer.scene.screenSpaceCameraController.maximumZoomDistance = 30000000;
       viewer.camera.setView({
-        destination: Cesium.Cartesian3.fromDegrees(12, 24, 18500000),
+        destination: Cesium.Cartesian3.fromDegrees(12, 24, 17000000),
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }
       });
 
@@ -349,7 +374,7 @@
 
       document.getElementById('resetMap').addEventListener('click', () => {
         viewer.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(12, 24, 18500000),
+          destination: Cesium.Cartesian3.fromDegrees(12, 24, 17000000),
           orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 },
           duration: 1.1
         });
@@ -359,8 +384,8 @@
         }
         resetLocationPanel();
       });
-      document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(1200000));
-      document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(1200000));
+      document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));
+      document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
       window.addEventListener('resize', () => viewer.resize());
       setTimeout(() => viewer.resize(), 250);
     } else {

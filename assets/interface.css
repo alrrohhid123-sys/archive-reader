@@ -202,3 +202,141 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 
 .skip-link{position:absolute;z-index:100;top:-60px;left:16px;padding:10px 14px;border-radius:8px;background:#fffefa;color:#344b3c;border:1px solid #dce2d9;font:11px Inter,Arial,sans-serif;box-shadow:var(--ar-shadow)}
 .skip-link:focus{top:12px}
+
+
+/* Transparent atlas presentation: keep the globe visually open and unclipped. */
+.atlas-page .atlas-card{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+.atlas-page .atlas-top{
+  background:transparent!important;
+  padding-left:2px!important;
+  padding-right:2px!important;
+}
+.atlas-page .atlas-heading{color:var(--ar-ink)}
+.atlas-page #map{
+  height:calc(100vh - 260px)!important;
+  min-height:560px!important;
+  max-height:none!important;
+  border:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:radial-gradient(ellipse at 50% 45%,#142c3b 0%,#091824 58%,#03070d 100%)!important;
+}
+.atlas-page .side-panel{
+  background:transparent!important;
+  border-top:1px solid rgba(119,128,123,.2)!important;
+}
+.atlas-page .location-summary{background:transparent!important}
+.atlas-page .location-content{background:transparent!important}
+.atlas-page .timeline{
+  background:rgba(255,255,255,.38)!important;
+  border:1px solid rgba(130,137,127,.18)!important;
+  border-radius:12px!important;
+  backdrop-filter:blur(10px);
+}
+#focusGlobe{border-color:#c9d0c7!important;color:#3f5947!important}
+#focusGlobe:hover{background:#edf1e9!important}
+
+/* Immersive full-screen globe mode. Exit with the toolbar control or Escape. */
+body.globe-focus-mode{
+  overflow:hidden!important;
+  background:#03070d!important;
+}
+.globe-focus-mode .shell{
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+}
+.globe-focus-mode header,
+.globe-focus-mode footer,
+.globe-focus-mode .atlas-page .intro,
+.globe-focus-mode .atlas-page .side-panel,
+.globe-focus-mode .atlas-page .timeline{
+  display:none!important;
+}
+.globe-focus-mode .atlas-page .atlas-card{
+  position:fixed!important;
+  inset:0!important;
+  z-index:1000!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:radial-gradient(ellipse at 50% 45%,#142c3b 0%,#091824 58%,#03070d 100%)!important;
+}
+.globe-focus-mode .atlas-page .atlas-top{
+  position:absolute!important;
+  z-index:20!important;
+  top:16px!important;
+  left:18px!important;
+  right:18px!important;
+  min-height:0!important;
+  padding:10px 13px!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:16px!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:12px!important;
+  background:rgba(4,12,19,.58)!important;
+  backdrop-filter:blur(14px);
+}
+.globe-focus-mode .atlas-page .atlas-heading{color:#fff!important}
+.globe-focus-mode .atlas-page .atlas-meta{color:rgba(255,255,255,.62)!important}
+.globe-focus-mode #focusGlobe,
+.globe-focus-mode #resetMap,
+.globe-focus-mode #zoomIn,
+.globe-focus-mode #zoomOut{
+  color:#fff!important;
+  border-color:rgba(255,255,255,.28)!important;
+  background:rgba(255,255,255,.08)!important;
+}
+.globe-focus-mode #focusGlobe:hover,
+.globe-focus-mode #resetMap:hover,
+.globe-focus-mode #zoomIn:hover,
+.globe-focus-mode #zoomOut:hover{
+  background:rgba(255,255,255,.18)!important;
+}
+.globe-focus-mode .atlas-page #map{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  max-height:none!important;
+  border:0!important;
+  border-radius:0!important;
+  background:radial-gradient(ellipse at 50% 45%,#142c3b 0%,#091824 58%,#03070d 100%)!important;
+}
+.globe-focus-mode #map .cesium-viewer,
+.globe-focus-mode #map .cesium-widget,
+.globe-focus-mode #map canvas{width:100%!important;height:100%!important}
+.globe-focus-mode .globe-caption{top:100px!important;left:24px!important}
+.globe-focus-mode .map-search-link{top:148px!important}
+.globe-focus-mode .historical-status{bottom:20px!important}
+@media(max-width:760px){
+  .atlas-page #map{height:calc(100vh - 250px)!important;min-height:440px!important}
+  .globe-focus-mode .atlas-page .atlas-top{
+    top:10px!important;left:10px!important;right:10px!important;
+    padding:9px!important;flex-wrap:wrap!important;
+  }
+  .globe-focus-mode .atlas-page .atlas-top>div:first-child{min-width:0}
+  .globe-focus-mode .atlas-page .atlas-heading{font-size:15px!important}
+  .globe-focus-mode .atlas-page .atlas-meta{font-size:7px!important}
+  .globe-focus-mode .atlas-page .map-tools{gap:5px!important}
+  .globe-focus-mode .atlas-page .tool-button{padding:7px 9px!important;font-size:8px!important}
+  .globe-focus-mode .globe-caption{top:112px!important;left:14px!important}
+  .globe-focus-mode .map-search-link{top:158px!important;left:12px!important}
+}

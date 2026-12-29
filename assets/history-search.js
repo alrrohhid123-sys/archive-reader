@@ -102,7 +102,7 @@
   return [...new Set(years)].sort((a,b)=>a-b);
  }
  function yearFromTime(time){
-  const match=typeof time==='string'?time.match(/([+-])(\\d+)-/):null;
+  const match=typeof time==='string'?time.match(/([+-])(\d+)-/):null;
   if(!match)return null;
   const year=Number(match[1]+match[2]);
   return Number.isFinite(year)?year:null;

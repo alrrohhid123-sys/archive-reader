@@ -135,7 +135,8 @@
     @media (max-width: 680px) {
       .shell { padding: 0 15px; }
       header { height: 68px; }
-      nav { display: none; }
+      nav { display: none; position: absolute; z-index: 20; top: 68px; left: 15px; right: 15px; padding: 16px; background: var(--paper-light); border: 1px solid var(--line); box-shadow: var(--shadow); flex-direction: column; align-items: flex-start; gap: 18px; }
+      nav.is-open { display: flex; }
       .menu-button { display: block; }
       .brand-name { font-size: 18px; }
       .intro { display: block; padding: 34px 0 22px; }
@@ -174,7 +175,7 @@
       </nav>
       <div class="header-actions">
         <button class="language" id="languageToggle" type="button">ID / EN</button>
-        <button class="menu-button" type="button" aria-label="Menu">☰</button>
+        <button class="menu-button" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
       </div>
     </header>
 
@@ -328,7 +329,7 @@
 
       viewer.scene.globe.enableLighting = false;
       viewer.scene.globe.showGroundAtmosphere = false;
-      viewer.scene.skyAtmosphere.show = false;
+      // skyAtmosphere is disabled in Viewer options to remove atmospheric shading.
       viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#e9edf0');
       viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#d8d8d2');
       viewer.scene.globe.depthTestAgainstTerrain = false;
@@ -450,6 +451,21 @@
     document.getElementById('nextCentury').addEventListener('click', () => {
       range.value = Math.min(21, Number(range.value) + 1);
       updateCentury();
+    });
+
+    const menuToggle = document.getElementById('menuToggle');
+    const mainNav = document.querySelector('header nav');
+    menuToggle.addEventListener('click', () => {
+      const isOpen = mainNav.classList.toggle('is-open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+    });
+    mainNav.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mainNav.classList.remove('is-open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+        menuToggle.setAttribute('aria-label', 'Open navigation');
+      });
     });
 
     document.getElementById('languageToggle').addEventListener('click', () => {

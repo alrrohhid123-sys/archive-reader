@@ -26,7 +26,7 @@
   const years=['P571','P569','P580','P585'].flatMap(property=>
    (claims[property]||[]).map(statement=>{
     const time=statement?.mainsnak?.datavalue?.value?.time;
-    const match=time?.match(/([+-])(\\d+)-/);
+    const match=time?.match(/([+-])(\d+)-/);
     return match?Number(match[1]+match[2]):null;
    })
   ).filter(value=>value!==null&&Number.isFinite(value));

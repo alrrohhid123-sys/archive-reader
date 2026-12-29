@@ -32,15 +32,39 @@
   ).filter(value=>value!==null&&Number.isFinite(value));
   return [...new Set(years)].sort((a,b)=>a-b);
  }
+ function yearFromTime(time){
+  const match=typeof time==='string'?time.match(/([+-])(\\d+)-/):null;
+  if(!match)return null;
+  const year=Number(match[1]+match[2]);
+  return Number.isFinite(year)?year:null;
+ }
  function primaryYear(entity){
   const claims=entity?.claims||{};
-  for(const property of ['P571','P580','P585','P569']){
-   const statement=(claims[property]||[]).find(entry=>entry?.mainsnak?.datavalue?.value?.time);
-   const time=statement?.mainsnak?.datavalue?.value?.time;
-   const match=time?.match(/([+-])(\d+)-/);
-   if(match){const year=Number(match[1]+match[2]);if(Number.isFinite(year))return year;}
+  const careerYears=(claims.P39||[]).flatMap(statement=>
+   (statement.qualifiers?.P580||[]).map(qualifier=>yearFromTime(qualifier.datavalue?.value?.time))
+  ).filter(year=>year!==null);
+  if(careerYears.length)return Math.min(...careerYears);
+  for(const property of ['P571','P570','P585','P569']){
+   const year=(claims[property]||[]).map(statement=>yearFromTime(statement?.mainsnak?.datavalue?.value?.time)).find(value=>value!==null);
+   if(year!==undefined)return year;
   }
   return null;
+ }
+ async function coordinatesForEntity(entity){
+  const direct=entity?.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
+  if(direct&&Number.isFinite(direct.latitude)&&Number.isFinite(direct.longitude))
+   return {lat:direct.latitude,lng:direct.longitude,source:'Koordinat entri'};
+  const birthplace=entity?.claims?.P19?.[0]?.mainsnak?.datavalue?.value?.id;
+  if(!birthplace)return null;
+  const url=new URL('https://www.wikidata.org/w/api.php');
+  url.search=new URLSearchParams({action:'wbgetentities',ids:birthplace,props:'claims',format:'json',origin:'*'});
+  const response=await fetch(url);
+  if(!response.ok)throw Error('Birthplace lookup failed');
+  const data=await response.json();
+  const point=data.entities?.[birthplace]?.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
+  return point&&Number.isFinite(point.latitude)&&Number.isFinite(point.longitude)
+   ?{lat:point.latitude,lng:point.longitude,source:'Tempat kelahiran'}
+   :null;
  }
  function formatYear(value,l){
   return value<=0?Math.abs(value)+1+(l==='id'?' SM':' BCE'):value+(l==='id'?' M':' CE');
@@ -141,16 +165,30 @@
   card.appendChild(links);
   const btn=document.createElement('button');btn.type='button';btn.className='tool-button';btn.style.marginTop='12px';
   btn.textContent=l==='id'?'Telusuri pada atlas →':'Explore in atlas →';
-  btn.addEventListener('click',()=>{
-   window.dispatchEvent(new CustomEvent('archive:select-entity',{detail:{
-    title:item.label||item.id,
-    lat:coords?.lat??null,
-    lng:coords?.lng??null,
-    year:primaryYear(entity)
-   }}));
-   document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
-  });
-  card.appendChild(btn);
+  btn.addEventListener('click',async()=>{
+   btn.disabled=true;
+   btn.textContent=l==='id'?'Menyiapkan lokasi atlas…':'Preparing atlas location…';
+   try{
+    const resolved=coords||await coordinatesForEntity(entity);
+    window.dispatchEvent(new CustomEvent('archive:select-entity',{detail:{
+     title:item.label||item.id,
+     lat:resolved?.lat??null,
+     lng:resolved?.lng??null,
+     coordinateSource:resolved?.source||null,
+     year:primaryYear(entity)
+    }}));
+    document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
+   }catch(error){
+    console.error('Archive Reader location lookup:',error);
+    window.dispatchEvent(new CustomEvent('archive:select-entity',{detail:{
+     title:item.label||item.id,lat:null,lng:null,year:primaryYear(entity)
+    }}));
+    document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
+   }finally{
+    btn.disabled=false;
+    btn.textContent=l==='id'?'Telusuri pada atlas →':'Explore in atlas →';
+   }
+  });  card.appendChild(btn);
   return card;
  }
  function renderResults(){

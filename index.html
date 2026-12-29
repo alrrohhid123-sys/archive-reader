@@ -1624,16 +1624,18 @@
         const requestId = ++locationRequest;
         const list = document.getElementById('nearbyHistory');
         const count = document.getElementById('nearbyCount');
-        list.replaceChildren();
-        const loading = document.createElement('p');
-        loading.className = 'nearby-empty';
-        loading.textContent = currentLanguage === 'id' ? 'Memeriksa beberapa registri sejarah resmi…' : 'Searching multiple official heritage registers…';
-        list.appendChild(loading);
+        const title = document.getElementById('locationTitle');
+        const description = document.getElementById('locationDescription');
+        const sourceTimeoutMs = 12000;
+        const sourceState = new Map();
+        const allRecords = [];
+
+        title.textContent = currentLanguage === 'id' ? 'Menelusuri catatan sejarah' : 'Searching historical records';
+        description.textContent = currentLanguage === 'id'
+          ? 'Memeriksa registri resmi dan basis data warisan budaya dalam radius 20 km.'
+          : 'Checking official registers and heritage databases within 20 km.';
         count.textContent = '…';
-        document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Menelusuri catatan sejarah' : 'Searching historical records';
-        document.getElementById('locationDescription').textContent = currentLanguage === 'id'
-          ? 'Menggabungkan registri pemerintah dan basis data warisan budaya. Ketersediaan data berbeda menurut negara.'
-          : 'Combining government registers and heritage databases. Data coverage varies by country.';
+
         const sources = [
           {
             name: 'National Register of Historic Places — NPS',
@@ -1663,15 +1665,11 @@
                 const pLat = Number(place.latitude), pLng = Number(place.longitude);
                 if (!Number.isFinite(pLat) || !Number.isFinite(pLng) || !place.name) return null;
                 return {
-                  name: place.name,
-                  description: place.location || place.significance || '',
+                  name: place.name, description: place.location || place.significance || '',
                   designation: place.status || place.heritage_act_categories?.map(item => item.name).filter(Boolean).join(', ') || 'Victorian Heritage Database',
                   source: 'Victorian Heritage Database — Heritage Victoria',
                   sourceUrl: place._links?.self?.href || 'https://www.heritage.vic.gov.au/',
-                  distanceKm: nearbyDistanceKm(lat, lng, pLat, pLng),
-                  lat: pLat,
-                  lng: pLng,
-                  id: place.id
+                  distanceKm: nearbyDistanceKm(lat, lng, pLat, pLng), lat: pLat, lng: pLng, id: place.id
                 };
               }).filter(Boolean);
             }
@@ -1681,9 +1679,7 @@
             run: async () => {
               const endpoint = new URL('https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records/');
               endpoint.search = new URLSearchParams({
-                lang: 'en',
-                limit: '100',
-                where: 'category in ("Cultural", "Mixed")',
+                lang: 'en', limit: '100', where: 'category in ("Cultural", "Mixed")',
                 'geofilter.distance': 'geo_point_2d,' + lat + ',' + lng + ',20000'
               });
               const response = await fetch(endpoint);
@@ -1691,19 +1687,14 @@
               const data = await response.json();
               return (data.results || []).map(record => {
                 const point = record.geo_point_2d;
-                const pLat = Number(point?.lat ?? point?.[0]);
-                const pLng = Number(point?.lon ?? point?.[1]);
+                const pLat = Number(point?.lat ?? point?.[0]), pLng = Number(point?.lon ?? point?.[1]);
                 if (!record.name_en || !Number.isFinite(pLat) || !Number.isFinite(pLng)) return null;
                 return {
-                  name: record.name_en,
-                  description: record.short_description_en || '',
+                  name: record.name_en, description: record.short_description_en || '',
                   designation: 'UNESCO World Heritage List · ' + (record.id_no || ''),
                   source: 'UNESCO World Heritage List',
                   sourceUrl: 'https://whc.unesco.org/en/list/' + encodeURIComponent(record.id_no || ''),
-                  distanceKm: nearbyDistanceKm(lat, lng, pLat, pLng),
-                  lat: pLat,
-                  lng: pLng,
-                  id: record.id_no || record.uuid || ''
+                  distanceKm: nearbyDistanceKm(lat, lng, pLat, pLng), lat: pLat, lng: pLng, id: record.id_no || record.uuid || ''
                 };
               }).filter(Boolean);
             }
@@ -1743,146 +1734,146 @@
                 let sourceUrl = record.caseUrl || 'https://data.boch.gov.tw/';
                 try { sourceUrl = new URL(sourceUrl, 'https://data.boch.gov.tw/').href; } catch { sourceUrl = 'https://data.boch.gov.tw/'; }
                 return {
-                  name: String(name).trim(),
-                  description: address,
+                  name: String(name).trim(), description: address,
                   designation: record.assetsClassifyName || record.assetsTypes || 'Antiquities and Monuments Office dataset',
-                  source: 'Antiquities and Monuments Office — Taiwan',
-                  sourceUrl,
-                  distanceKm,
-                  lat: pLat,
-                  lng: pLng,
-                  id: record.caseId || ''
+                  source: 'Antiquities and Monuments Office — Taiwan', sourceUrl, distanceKm,
+                  lat: pLat, lng: pLng, id: record.caseId || ''
                 };
               }).filter(Boolean);
             }
           },
           {
-            name: 'Wikidata',
+            name: 'Wikidata — global heritage records',
             run: async () => {
               const point = 'Point(' + lng + ' ' + lat + ')';
-              const query = 'SELECT ?item (SAMPLE(STR(?itemLabel)) AS ?label) (SAMPLE(?location) AS ?sitePoint) (SAMPLE(?itemDescription) AS ?description) (SAMPLE(?date) AS ?siteDate) (SAMPLE(?designationLabel) AS ?designationName) (SAMPLE(?referenceURL) AS ?sourceURL) (MIN(?distance) AS ?nearestDistance) WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "20" ; wikibase:distance ?distance . } ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "' + currentLanguage + '" || LANG(?itemLabel) = "en") ?item p:P1435 ?designationStatement . ?designationStatement ps:P1435 ?designation . OPTIONAL { ?designation rdfs:label ?designationLabel . FILTER(LANG(?designationLabel) = "' + currentLanguage + '" || LANG(?designationLabel) = "en") } OPTIONAL { ?designationStatement prov:wasDerivedFrom ?reference . ?reference pr:P854 ?referenceURL . } ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585|wdt:P580) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } } GROUP BY ?item ORDER BY ?nearestDistance LIMIT 100';
-              const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
+              const language = currentLanguage === 'id' ? 'id' : 'en';
+              const query = 'SELECT ?item ?itemLabel ?location ?description ?designationLabel ?distance WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "20" ; wikibase:distance ?distance . } ?item wdt:P1435 ?designation . ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "' + language + '" || LANG(?itemLabel) = "en") OPTIONAL { ?item schema:description ?description . FILTER(LANG(?description) = "' + language + '" || LANG(?description) = "en") } OPTIONAL { ?designation rdfs:label ?designationLabel . FILTER(LANG(?designationLabel) = "' + language + '" || LANG(?designationLabel) = "en") } } ORDER BY ?distance LIMIT 100';
+              const endpoint = 'https://query-next.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
               const response = await fetch(endpoint, { headers: { Accept: 'application/sparql-results+json' } });
               if (!response.ok) throw new Error('Wikidata query failed: ' + response.status);
               const data = await response.json();
               return (data.results?.bindings || []).map(row => {
-                const pointMatch = (row.sitePoint?.value || '').match(/Point\(([-+\d.]+)\s+([-+\d.]+)\)/);
+                const pointMatch = (row.location?.value || '').match(/Point\(([-+\d.]+)\s+([-+\d.]+)\)/);
                 return {
-                  name: row.label?.value,
-                  description: row.description?.value || '',
-                  designation: row.designationName?.value || 'Heritage designation recorded in Wikidata',
-                  source: 'Wikidata',
-                  sourceUrl: row.item?.value || 'https://www.wikidata.org/',
-                  distanceKm: Number(row.nearestDistance?.value),
+                  name: row.itemLabel?.value, description: row.description?.value || '',
+                  designation: row.designationLabel?.value || 'Heritage designation recorded in Wikidata',
+                  source: 'Wikidata', sourceUrl: row.item?.value || 'https://www.wikidata.org/',
+                  distanceKm: Number(row.distance?.value),
                   lng: pointMatch ? Number(pointMatch[1]) : null,
-                  lat: pointMatch ? Number(pointMatch[2]) : null,
-                  id: row.item?.value
+                  lat: pointMatch ? Number(pointMatch[2]) : null, id: row.item?.value
                 };
               }).filter(item => item.name && Number.isFinite(item.distanceKm));
             }
           }
         ];
 
-        const settled = await Promise.allSettled(sources.map(source => source.run()));
-        if (requestId !== locationRequest) return;
-        const all = [];
-        const sourceStatus = [];
-        settled.forEach((result, index) => {
-          if (result.status === 'fulfilled') {
-            all.push(...result.value);
-            sourceStatus.push(sources[index].name);
-          } else {
-            sourceStatus.push(sources[index].name + (currentLanguage === 'id' ? ' (tidak tersedia)' : ' (unavailable)'));
-            console.warn('Archive Reader source unavailable:', sources[index].name, result.reason);
-          }
-        });
-
-        const unique = new Map();
-        all.forEach(record => {
-          if (!record.name || !Number.isFinite(record.distanceKm) || record.distanceKm > 20) return;
-          const key = record.name.normalize('NFKD').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
-          if (!key) return;
-          const existing = unique.get(key);
-          if (!existing) {
-            unique.set(key, record);
-          } else {
-            const sourcesFound = new Set([...(existing.sources || [existing.source]), record.source]);
-            existing.sources = Array.from(sourcesFound);
-            if ((!existing.description || existing.description.length < (record.description || '').length) && record.description) existing.description = record.description;
-            if (!existing.sourceUrl && record.sourceUrl) existing.sourceUrl = record.sourceUrl;
-          }
-        });
-
-        const rows = Array.from(unique.values()).sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5);
-        if (requestId !== locationRequest) return;
-        list.replaceChildren();
-        count.textContent = String(rows.length);
-        if (!rows.length) {
-          const empty = document.createElement('p');
-          empty.className = 'nearby-empty';
-          empty.textContent = currentLanguage === 'id'
-            ? 'Belum ada situs yang cocok dalam radius 20 km dari sumber yang berhasil diakses. Cakupan registri tiap negara berbeda.'
-            : 'No matching sites were returned within 20 km by the sources reached. Register coverage varies by country.';
-          list.appendChild(empty);
+        const render = () => {
+          if (requestId !== locationRequest) return;
+          const unique = new Map();
+          allRecords.forEach(record => {
+            if (!record.name || !Number.isFinite(record.distanceKm) || record.distanceKm > 20) return;
+            const key = record.name.normalize('NFKD').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+            if (!key) return;
+            const existing = unique.get(key);
+            if (!existing) unique.set(key, { ...record, sources: [record.source] });
+            else {
+              existing.sources = Array.from(new Set([...(existing.sources || [existing.source]), record.source]));
+              if ((!existing.description || existing.description.length < (record.description || '').length) && record.description) existing.description = record.description;
+            }
+          });
+          const rows = Array.from(unique.values()).sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5);
+          list.replaceChildren();
+          count.textContent = String(rows.length);
+          rows.forEach(row => {
+            const item = document.createElement('article');
+            item.className = 'nearby-item';
+            const link = document.createElement('a');
+            link.href = row.sourceUrl || 'https://www.wikidata.org/';
+            link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = row.name;
+            item.appendChild(link);
+            if (row.description) {
+              const detail = document.createElement('p');
+              detail.textContent = row.description; item.appendChild(detail);
+            }
+            const sourceLine = document.createElement('div');
+            sourceLine.className = 'nearby-date';
+            sourceLine.textContent = (currentLanguage === 'id' ? 'Sumber: ' : 'Source: ') + (row.sources || [row.source]).join(' + ');
+            item.appendChild(sourceLine);
+            if (row.designation) {
+              const designation = document.createElement('div');
+              designation.className = 'nearby-date';
+              designation.textContent = (currentLanguage === 'id' ? 'Penetapan: ' : 'Designation: ') + row.designation;
+              item.appendChild(designation);
+            }
+            const distance = document.createElement('div');
+            distance.className = 'nearby-date'; distance.textContent = row.distanceKm.toFixed(2) + ' km';
+            item.appendChild(distance);
+            if (Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
+              const focus = document.createElement('button');
+              focus.type = 'button'; focus.className = 'nearby-focus';
+              focus.textContent = currentLanguage === 'id' ? 'Fokus pada peta' : 'Focus on map';
+              focus.addEventListener('click', () => {
+                if (selectedMarker) viewer.entities.remove(selectedMarker);
+                selectedMarker = viewer.entities.add({
+                  position: Cesium.Cartesian3.fromDegrees(row.lng, row.lat),
+                  point: { pixelSize: 12, color: Cesium.Color.fromCssColorString('#b59a68'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+                });
+                viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(row.lng, row.lat, 95000), duration: 1.2 });
+                document.getElementById('locationTitle').textContent = row.name;
+                document.getElementById('locationDescription').textContent = row.description || row.designation || '';
+                document.getElementById('coordinateValue').textContent = row.lat.toFixed(4) + ', ' + row.lng.toFixed(4);
+              });
+              item.appendChild(focus);
+            }
+            list.appendChild(item);
+          });
+          const statuses = Array.from(sourceState.entries()).map(([name, state]) => name + ': ' + state);
+          const completed = sourceState.size === sources.length;
           const status = document.createElement('p');
           status.className = 'nearby-empty';
-          status.textContent = (currentLanguage === 'id' ? 'Status sumber: ' : 'Source status: ') + (sourceStatus.join('; ') || (currentLanguage === 'id' ? 'tidak ada' : 'none'));
+          status.textContent = (currentLanguage === 'id' ? 'Status sumber: ' : 'Source status: ') + statuses.join(' · ');
           list.appendChild(status);
-          return;
-        }
-        rows.forEach(row => {
-          const item = document.createElement('article');
-          item.className = 'nearby-item';
-          const link = document.createElement('a');
-          link.href = row.sourceUrl || 'https://www.wikidata.org/';
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = row.name;
-          item.appendChild(link);
-          if (row.description) {
-            const description = document.createElement('p');
-            description.textContent = row.description;
-            item.appendChild(description);
+          if (!rows.length && completed) {
+            const empty = document.createElement('p');
+            empty.className = 'nearby-empty';
+            empty.textContent = currentLanguage === 'id'
+              ? 'Tidak ada catatan yang cocok ditemukan dalam radius 20 km dari sumber yang berhasil diakses. Ini bukan bukti bahwa kawasan ini tidak memiliki warisan sejarah.'
+              : 'No matching records were found within 20 km from the sources reached. This does not prove the area has no historical heritage.';
+            list.insertBefore(empty, status);
+          } else if (!completed && !rows.length) {
+            const pending = document.createElement('p');
+            pending.className = 'nearby-empty';
+            pending.textContent = currentLanguage === 'id' ? 'Sumber lain masih diperiksa…' : 'Other sources are still being checked…';
+            list.insertBefore(pending, status);
           }
-          const designation = document.createElement('div');
-          designation.className = 'nearby-date';
-          designation.textContent = (currentLanguage === 'id' ? 'Registri: ' : 'Register: ') + (row.sources || [row.source]).join(' + ');
-          item.appendChild(designation);
-          if (row.designation) {
-            const status = document.createElement('div');
-            status.className = 'nearby-date';
-            status.textContent = (currentLanguage === 'id' ? 'Penetapan: ' : 'Designation: ') + row.designation;
-            item.appendChild(status);
+        };
+
+        sources.forEach(source => sourceState.set(source.name, 'pending'));
+        render();
+
+        await Promise.all(sources.map(async source => {
+          let timeoutId;
+          try {
+            const result = await Promise.race([
+              source.run(),
+              new Promise((_, reject) => {
+                timeoutId = setTimeout(() => reject(new Error('Source timed out after ' + sourceTimeoutMs + ' ms')), sourceTimeoutMs);
+              })
+            ]);
+            if (requestId !== locationRequest) return;
+            if (Array.isArray(result)) allRecords.push(...result);
+            sourceState.set(source.name, 'ok' + (result?.length ? ' (' + result.length + ')' : ' (0)'));
+          } catch (error) {
+            if (requestId !== locationRequest) return;
+            sourceState.set(source.name, 'unavailable');
+            console.warn('Archive Reader source unavailable:', source.name, error);
+          } finally {
+            clearTimeout(timeoutId);
+            render();
           }
-          const distance = document.createElement('div');
-          distance.className = 'nearby-date';
-          distance.textContent = row.distanceKm.toFixed(2) + ' km';
-          item.appendChild(distance);
-          if (Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
-            const focus = document.createElement('button');
-            focus.type = 'button';
-            focus.className = 'nearby-focus';
-            focus.textContent = currentLanguage === 'id' ? 'Fokus pada peta' : 'Focus on map';
-            focus.addEventListener('click', () => {
-              if (selectedMarker) viewer.entities.remove(selectedMarker);
-              selectedMarker = viewer.entities.add({
-                position: Cesium.Cartesian3.fromDegrees(row.lng, row.lat),
-                point: { pixelSize: 12, color: Cesium.Color.fromCssColorString('#b59a68'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY }
-              });
-              viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(row.lng, row.lat, 95000), duration: 1.2 });
-              document.getElementById('locationTitle').textContent = row.name;
-              document.getElementById('locationDescription').textContent = row.description || row.designation || '';
-              document.getElementById('coordinateValue').textContent = row.lat.toFixed(4) + ', ' + row.lng.toFixed(4);
-            });
-            item.appendChild(focus);
-          }
-          list.appendChild(item);
-        });
-        const footer = document.createElement('p');
-        footer.className = 'nearby-empty';
-        footer.textContent = (currentLanguage === 'id' ? 'Sumber berhasil diakses: ' : 'Source status: ') + sourceStatus.join('; ');
-        list.appendChild(footer);
+        }));
       }
+
       // A new search selection invalidates any older nearby lookup and clears its results.
       window.addEventListener('archive:select-entity', () => {
         locationRequest++;

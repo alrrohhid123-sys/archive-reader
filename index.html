@@ -1404,12 +1404,12 @@
       });
 
       viewer.scene.globe.enableLighting = false;
-      viewer.scene.globe.showGroundAtmosphere = false;
+      viewer.scene.globe.showGroundAtmosphere = true;
       if (viewer.scene.skyAtmosphere) {
-        viewer.scene.skyAtmosphere.show = false;
+        viewer.scene.skyAtmosphere.show = true;
       }
-      viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#e9edf0');
-      viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#d8d8d2');
+      viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#050b13');
+      viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#101b25');
       viewer.scene.globe.depthTestAgainstTerrain = false;
       viewer.scene.screenSpaceCameraController.minimumZoomDistance = 150000;
       viewer.scene.screenSpaceCameraController.maximumZoomDistance = 30000000;

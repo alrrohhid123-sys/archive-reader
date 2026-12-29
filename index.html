@@ -155,6 +155,206 @@
       .below { grid-template-columns: 1fr; gap: 5px; }
       footer { gap: 15px; flex-direction: column; }
     }
+  
+    /* Archive Reader — editorial visual refinement */
+    :root {
+      --paper: #f5f3ed;
+      --paper-light: #fffefa;
+      --ink: #202722;
+      --muted: #73786f;
+      --line: #e2dfd5;
+      --olive: #69745d;
+      --olive-dark: #3d493b;
+      --gold: #a88b58;
+      --shadow: 0 18px 50px rgba(31, 38, 31, .055);
+    }
+    body {
+      background: #f5f3ed;
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      letter-spacing: -.01em;
+    }
+    .shell { max-width: 1500px; padding: 0 48px; }
+    header {
+      height: 82px;
+      border-bottom-color: rgba(80, 86, 73, .18);
+    }
+    .brand { gap: 15px; }
+    .brand-mark {
+      width: 32px; height: 32px;
+      border-color: #8b7955;
+      color: #59634d;
+      font-size: 19px;
+    }
+    .brand-name { font-size: 21px; letter-spacing: -.015em; }
+    .brand-sub { font-size: 8px; letter-spacing: .23em; }
+    nav { gap: 32px; }
+    nav a {
+      position: relative;
+      padding: 10px 0;
+      color: #777b72;
+      font-size: 10px;
+      letter-spacing: .13em;
+    }
+    nav a.active { color: var(--olive-dark); }
+    nav a.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 2px;
+      height: 1px;
+      background: var(--gold);
+    }
+    .language, .tool-button {
+      border-color: #d8d5ca;
+      background: rgba(255,255,255,.42);
+      color: #46513f;
+      transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    .language:hover, .tool-button:hover {
+      background: #eeece3;
+      border-color: #b9b5a7;
+    }
+    .menu-button { color: var(--ink); padding: 7px 9px; }
+    .intro { padding: 58px 0 34px; }
+    .eyebrow {
+      color: #92794c;
+      font-size: 9px;
+      letter-spacing: .24em;
+    }
+    h1 {
+      max-width: 760px;
+      font-size: clamp(38px, 4.2vw, 58px);
+      line-height: 1.04;
+      letter-spacing: -.045em;
+      margin: 16px 0 15px;
+      color: #252c25;
+    }
+    .intro p {
+      max-width: 560px;
+      color: #6f756c;
+      font: 14px/1.8 Georgia, "Times New Roman", serif;
+    }
+    .intro-note {
+      color: #8a897f;
+      font-size: 9px;
+      letter-spacing: .14em;
+      line-height: 2;
+    }
+    .atlas-card {
+      background: var(--paper-light);
+      border: 1px solid #e1ded4;
+      box-shadow: var(--shadow);
+      margin-bottom: 42px;
+    }
+    .atlas-top {
+      min-height: 76px;
+      padding: 17px 22px;
+    }
+    .atlas-heading { font-size: 19px; letter-spacing: -.015em; }
+    .atlas-meta { font-size: 9px; letter-spacing: .15em; color: #85877d; }
+    .map-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+    #map { background: #101e29; }
+    .side-panel {
+      padding: 27px 24px;
+      background: #fffefa;
+    }
+    .panel-label { font-size: 8px; letter-spacing: .22em; }
+    .panel-title { font-size: 27px; letter-spacing: -.025em; }
+    .panel-copy { color: #70756c; font-size: 13px; line-height: 1.75; }
+    .panel-rule { margin: 24px 0 14px; background: #e7e4db; }
+    .detail-row {
+      padding: 12px 0;
+      border-bottom-color: #eeece5;
+      font-size: 11px;
+    }
+    .status-note {
+      margin-top: 24px;
+      padding: 13px 14px;
+      border-left: 2px solid #b19a6b;
+      background: #f5f3ed;
+      color: #6c7168;
+      font-size: 10px;
+      line-height: 1.7;
+    }
+    .timeline { padding: 24px 22px 20px; }
+    .timeline-title { font-size: 17px; }
+    .selected-century { font-size: 10px; letter-spacing: .13em; color: #59634d; }
+    .timeline-controls button {
+      border-color: #dedbd1;
+      background: #fffefa;
+      transition: background .18s ease;
+    }
+    .timeline-controls button:hover { background: #eeece3; }
+    input[type="range"] { accent-color: #7a846b; }
+    .century-labels { color: #92938a; font-size: 8px; }
+    .timeline-caption { color: #85877e; line-height: 1.6; }
+    .below { gap: 42px; margin-bottom: 76px; }
+    .info-card { padding: 24px 0; border-top-color: #d9d6cb; }
+    .info-card h2 { font-size: 25px; letter-spacing: -.02em; }
+    .info-card p { color: #70756c; line-height: 1.8; }
+    .search-box {
+      max-width: 520px;
+      border-bottom-color: #bcb9ad;
+      transition: border-color .18s ease;
+    }
+    .search-box:focus-within { border-bottom-color: #68745c; }
+    .search-box input { font: 14px Georgia, "Times New Roman", serif; }
+    .search-box button { color: #536047; font-weight: 600; }
+    footer {
+      border-top-color: #dedbd1;
+      color: #85877e;
+      font-size: 8px;
+      letter-spacing: .16em;
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid #9a8458;
+      outline-offset: 3px;
+    }
+    @media (max-width: 900px) {
+      .shell { padding: 0 26px; }
+      .map-layout { grid-template-columns: minmax(0, 1fr) 280px; }
+      nav { gap: 18px; }
+      .intro { padding-top: 46px; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 0 16px; }
+      header { height: 68px; }
+      nav {
+        top: 68px; left: 16px; right: 16px;
+        padding: 18px 20px;
+        border-color: #e1ded4;
+        background: #fffefa;
+      }
+      nav a { width: 100%; padding: 5px 0; }
+      nav a.active::after { right: auto; width: 22px; bottom: -3px; }
+      .brand-name { font-size: 18px; }
+      .intro { padding: 36px 0 24px; }
+      h1 { font-size: clamp(34px, 9vw, 43px); line-height: 1.08; }
+      .intro p { font-size: 13px; }
+      .intro-note { font-size: 8px; }
+      .atlas-card { margin-bottom: 30px; }
+      .atlas-top { padding: 16px; gap: 14px; }
+      .map-tools { gap: 7px; }
+      .tool-button { padding: 9px 10px; }
+      #map { height: 350px; min-height: 350px; }
+      .side-panel { padding: 22px 19px; min-height: 0; }
+      .panel-title { font-size: 24px; }
+      .status-note { margin-top: 20px; }
+      .timeline { padding: 19px 16px; }
+      .timeline-head { gap: 13px; }
+      .timeline-controls { gap: 8px; }
+      .timeline-controls button { flex: 0 0 30px; }
+      .century-labels { font-size: 7px; letter-spacing: .02em; }
+      .below { gap: 8px; margin-bottom: 48px; }
+      .info-card { padding: 20px 0; }
+      .info-card h2 { font-size: 23px; }
+      footer { padding: 18px 0 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+
   </style>
 </head>
 <body>

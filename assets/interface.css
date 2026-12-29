@@ -437,3 +437,6 @@ body.globe-focus-mode{
   .atlas-page .side-panel{padding-bottom:82px!important}
   .globe-focus-mode .atlas-page .timeline{bottom:8px!important}
 }
+
+/* Keep the compact control dock visible in immersive mode as well. */
+.globe-focus-mode .atlas-page .timeline{display:grid!important}

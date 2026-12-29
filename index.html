@@ -1069,13 +1069,28 @@
           document.getElementById('locationDescription').textContent = currentLanguage === 'id'
             ? 'Hanya lokasi yang memiliki penetapan warisan budaya atau sejarah resmi yang tercatat di Wikidata yang ditampilkan.'
             : 'Only locations with an official cultural or historical heritage designation recorded in Wikidata are shown.';
-          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date ?designationLabel WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" . } ?item wdt:P1435 ?designation . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY DESC(?sitelinks) LIMIT 8';
+          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date ?designationLabel WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" . } ?item wdt:P1435 ?designation . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY DESC(?sitelinks)';
           const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
           const response = await fetch(endpoint, { headers: { 'Accept': 'application/sparql-results+json' } });
           if (!response.ok) throw new Error('Historical lookup unavailable');
           const data = await response.json();
           if (requestId !== locationRequest) return;
-          const rows = data.results?.bindings || [];
+          const rawRows = data.results?.bindings || [];
+          const uniqueItems = new Map();
+          rawRows.forEach(row => {
+            const itemUri = row.item?.value;
+            if (!itemUri) return;
+            const existing = uniqueItems.get(itemUri);
+            if (!existing) {
+              uniqueItems.set(itemUri, row);
+              return;
+            }
+            // Satu entitas dapat muncul dalam beberapa baris karena beberapa
+            // penetapan warisan atau tanggal. Gabungkan, jangan tampilkan ulang.
+            if (!existing.itemDescription?.value && row.itemDescription?.value) existing.itemDescription = row.itemDescription;
+            if (!existing.date?.value && row.date?.value) existing.date = row.date;
+          });
+          const rows = Array.from(uniqueItems.values()).slice(0, 8);
           list.replaceChildren();
           count.textContent = String(rows.length);
           if (!rows.length) {

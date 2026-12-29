@@ -750,6 +750,7 @@
     const periodValue = document.getElementById('periodValue');
 
     function centuryText(n) {
+      if (n === 0) return currentLanguage === 'id' ? 'SEBELUM MASEHI' : 'BEFORE COMMON ERA';
       if (n === 21) return currentLanguage === 'id' ? 'ABAD KE-21 · 2001–SEKARANG' : '21ST CENTURY · 2001–PRESENT';
       const start = (n - 1) * 100 + 1;
       const end = n * 100;
@@ -761,9 +762,11 @@
     function updateCentury() {
       selectedCentury = Number(range.value);
       centuryDisplay.textContent = centuryText(selectedCentury);
-      periodValue.textContent = currentLanguage === 'id'
-        ? `Abad ke-${selectedCentury}`
-        : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
+      periodValue.textContent = selectedCentury === 0
+        ? (currentLanguage === 'id' ? 'Sebelum Masehi' : 'Before Common Era')
+        : currentLanguage === 'id'
+          ? `Abad ke-${selectedCentury}`
+          : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
     }
 
     function resetLocationPanel() {
@@ -943,7 +946,10 @@
     // Keep the CE century selector and timeline slider in sync.
     document.getElementById('centuryFilter')?.addEventListener('change', (event) => {
       const selected = event.currentTarget.value;
-      if (/^\d+$/.test(selected)) {
+      if (selected === 'bce') {
+        range.value = '0';
+        updateCentury();
+      } else if (/^\d+$/.test(selected)) {
         range.value = selected;
         updateCentury();
       }

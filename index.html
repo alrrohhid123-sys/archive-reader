@@ -1748,10 +1748,29 @@
               const point = 'Point(' + lng + ' ' + lat + ')';
               const language = currentLanguage === 'id' ? 'id' : 'en';
               const query = 'SELECT ?item ?itemLabel ?location ?description ?designationLabel ?distance WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "20" ; wikibase:distance ?distance . } ?item wdt:P1435 ?designation . ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "' + language + '" || LANG(?itemLabel) = "en") OPTIONAL { ?item schema:description ?description . FILTER(LANG(?description) = "' + language + '" || LANG(?description) = "en") } OPTIONAL { ?designation rdfs:label ?designationLabel . FILTER(LANG(?designationLabel) = "' + language + '" || LANG(?designationLabel) = "en") } } ORDER BY ?distance LIMIT 100';
-              const endpoint = 'https://query-next.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
-              const response = await fetch(endpoint, { headers: { Accept: 'application/sparql-results+json' } });
-              if (!response.ok) throw new Error('Wikidata query failed: ' + response.status);
-              const data = await response.json();
+              // wikibase:around is supported by WDQS v1; WDQS v2 (QLever)
+              // does not currently provide full compatibility for this service.
+              const endpoints = [
+                'https://query.wikidata.org/sparql',
+                'https://query-next.wikidata.org/sparql'
+              ];
+              let data = null;
+              let lastError = null;
+              for (const endpoint of endpoints) {
+                try {
+                  const url = endpoint + '?query=' + encodeURIComponent(query) + '&format=json';
+                  const response = await fetch(url, {
+                    headers: { Accept: 'application/sparql-results+json' }
+                  });
+                  if (!response.ok) throw new Error('HTTP ' + response.status);
+                  data = await response.json();
+                  if (!Array.isArray(data.results?.bindings)) throw new Error('Unexpected SPARQL response');
+                  break;
+                } catch (error) {
+                  lastError = error;
+                }
+              }
+              if (!data) throw new Error('Wikidata endpoints unavailable: ' + (lastError?.message || 'unknown error'));
               return (data.results?.bindings || []).map(row => {
                 const pointMatch = (row.location?.value || '').match(/Point\(([-+\d.]+)\s+([-+\d.]+)\)/);
                 return {
@@ -1865,7 +1884,7 @@
             sourceState.set(source.name, 'ok' + (result?.length ? ' (' + result.length + ')' : ' (0)'));
           } catch (error) {
             if (requestId !== locationRequest) return;
-            sourceState.set(source.name, 'unavailable');
+            sourceState.set(source.name, 'unavailable (' + String(error?.message || 'request failed').slice(0, 54) + ')');
             console.warn('Archive Reader source unavailable:', source.name, error);
           } finally {
             clearTimeout(timeoutId);

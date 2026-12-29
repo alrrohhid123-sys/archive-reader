@@ -773,8 +773,8 @@
     function updateCentury() {
       selectedCentury = Number(range.value);
       if (modernReferenceLayer) modernReferenceLayer.show = selectedCentury === 21;
-      if (modernStreetLayer) modernStreetLayer.show = selectedCentury === 21;
-      if (satelliteLayer) satelliteLayer.show = selectedCentury !== 21;
+      if (modernStreetLayer) modernStreetLayer.show = false;
+      if (satelliteLayer) satelliteLayer.show = true;
       centuryDisplay.textContent = centuryText(selectedCentury);
       periodValue.textContent = selectedCentury === 0
         ? (currentLanguage === 'id' ? 'Sebelum Masehi' : 'Before Common Era')
@@ -831,6 +831,8 @@
           historicalDataSource = null;
         }
         if (modernReferenceLayer) modernReferenceLayer.show = true;
+        if (modernStreetLayer) modernStreetLayer.show = false;
+        if (satelliteLayer) satelliteLayer.show = true;
         setHistoricalStatus(currentLanguage === 'id'
           ? 'PETA MODERN · ESRI WORLD IMAGERY & NAMA TEMPAT TERKINI'
           : 'MODERN MAP · ESRI WORLD IMAGERY & CURRENT PLACE NAMES');
@@ -1021,8 +1023,8 @@
           'https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer'
         );
         modernStreetLayer = viewer.imageryLayers.addImageryProvider(streetProvider, 0);
-        modernStreetLayer.show = selectedCentury === 21;
-        if (satelliteLayer) satelliteLayer.show = selectedCentury !== 21;
+        modernStreetLayer.show = false;
+        if (satelliteLayer) satelliteLayer.show = true;
         if (streetProvider.errorEvent) {
           streetProvider.errorEvent.addEventListener(() => {
             setMapStatus('Peta jalan modern Esri gagal dimuat.');

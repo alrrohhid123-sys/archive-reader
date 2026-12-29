@@ -578,7 +578,28 @@
     .search-result-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font:10px/1.5 Arial,sans-serif}
     .search-result a{color:var(--olive-dark);text-decoration:underline;text-underline-offset:3px}
     .search-result .qid{color:#8b7955;letter-spacing:.08em}
+    .search-sources{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font:10px/1.5 Arial,sans-serif}
+    .search-source-links{display:flex;flex-wrap:wrap;gap:12px}
+    .search-source-links a{color:var(--olive-dark);text-decoration:underline;text-underline-offset:3px}
+
+    .search-filter-row{display:flex;align-items:center;gap:14px;max-width:500px;margin:16px 0 8px}
+    .search-filter-row label{color:var(--muted);font-size:9px;letter-spacing:.14em;white-space:nowrap}
+    .search-filter-row select{min-width:0;flex:1;border:1px solid var(--line);border-radius:2px;background:var(--paper-light);color:var(--ink);padding:10px 12px;font:12px Arial,sans-serif}
+    .search-filter-row select:focus-visible{outline:2px solid #9a8458;outline-offset:3px}
+    @media(max-width:680px){.search-filter-row{align-items:flex-start;flex-direction:column;gap:7px}.search-filter-row select{width:100%}}
+
     @media(max-width:680px){.search-results{gap:9px}.search-result{padding:14px}.search-result h3{font-size:17px}}
+  
+    /* Expandable historical record details */
+    .search-detail { margin-top: 13px; border-top: 1px solid #e7e4db; padding-top: 10px; }
+    .search-detail summary { color: #536047; cursor: pointer; font-size: 10px; font-weight: 600; letter-spacing: .07em; list-style-position: inside; }
+    .search-detail summary:hover { color: #92794c; }
+    .search-detail-body { padding-top: 10px; }
+    .search-detail-row { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #eeece5; font-size: 10px; }
+    .search-detail-row span { color: #777b72; }
+    .search-detail-row strong { color: #343d33; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+    .search-detail-note { margin: 11px 0 0; color: #777b72; font: 11px/1.65 Georgia, serif; }
+    @media(max-width:680px) { .search-detail-row { gap: 10px; font-size: 9px; } .search-detail-note { font-size: 10px; } }
   </style>
 </head>
 <body>
@@ -667,11 +688,39 @@
         <article class="info-card">
           <div class="eyebrow" data-id="PENELUSURAN" data-en="RESEARCH">PENELUSURAN</div>
           <h2 data-id="Temukan kisah di balik sebuah tempat." data-en="Discover the stories behind a place.">Temukan kisah di balik sebuah tempat.</h2>
-          <p data-id="Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia." data-en="Search for people, kingdoms, civilizations, conflicts, discoveries, and events across historical periods. Cross-source results will appear once the data engine is available.">Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia.</p>
+          <p data-id="Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian saat ini menggunakan data Wikidata; periksa rujukan sebelum mengutip informasi." data-en="Search for people, kingdoms, civilizations, conflicts, discoveries, and events across historical periods. Search results currently use Wikidata; check references before citing information.">Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia.</p>
           <form class="search-box" id="searchForm">
             <input id="searchInput" type="search" placeholder="Cari tokoh, peristiwa, atau peradaban…" aria-label="Search history">
             <button type="submit" data-id="CARI →" data-en="SEARCH →">CARI →</button>
           </form>
+          <div class="search-filter-row">
+            <label for="centuryFilter" data-id="SARING PERIODE" data-en="FILTER PERIOD">SARING PERIODE</label>
+            <select id="centuryFilter" aria-label="Filter search results by century">
+              <option value="all" data-id="Semua abad" data-en="All centuries">Semua abad</option>
+              <option value="bce" data-id="Sebelum Masehi" data-en="Before Common Era">Sebelum Masehi</option>
+              <option value="1" data-id="Abad ke-1" data-en="1st century">Abad ke-1</option>
+              <option value="2" data-id="Abad ke-2" data-en="2nd century">Abad ke-2</option>
+              <option value="3" data-id="Abad ke-3" data-en="3rd century">Abad ke-3</option>
+              <option value="4" data-id="Abad ke-4" data-en="4th century">Abad ke-4</option>
+              <option value="5" data-id="Abad ke-5" data-en="5th century">Abad ke-5</option>
+              <option value="6" data-id="Abad ke-6" data-en="6th century">Abad ke-6</option>
+              <option value="7" data-id="Abad ke-7" data-en="7th century">Abad ke-7</option>
+              <option value="8" data-id="Abad ke-8" data-en="8th century">Abad ke-8</option>
+              <option value="9" data-id="Abad ke-9" data-en="9th century">Abad ke-9</option>
+              <option value="10" data-id="Abad ke-10" data-en="10th century">Abad ke-10</option>
+              <option value="11" data-id="Abad ke-11" data-en="11th century">Abad ke-11</option>
+              <option value="12" data-id="Abad ke-12" data-en="12th century">Abad ke-12</option>
+              <option value="13" data-id="Abad ke-13" data-en="13th century">Abad ke-13</option>
+              <option value="14" data-id="Abad ke-14" data-en="14th century">Abad ke-14</option>
+              <option value="15" data-id="Abad ke-15" data-en="15th century">Abad ke-15</option>
+              <option value="16" data-id="Abad ke-16" data-en="16th century">Abad ke-16</option>
+              <option value="17" data-id="Abad ke-17" data-en="17th century">Abad ke-17</option>
+              <option value="18" data-id="Abad ke-18" data-en="18th century">Abad ke-18</option>
+              <option value="19" data-id="Abad ke-19" data-en="19th century">Abad ke-19</option>
+              <option value="20" data-id="Abad ke-20" data-en="20th century">Abad ke-20</option>
+              <option value="21" data-id="Abad ke-21" data-en="21st century">Abad ke-21</option>
+            </select>
+          </div>
           <div id="searchResults" class="search-results" aria-live="polite"></div>
         </article>
         <article class="info-card" id="archive">
@@ -884,14 +933,35 @@
       setMapStatus('Globe gagal dimuat. Muat ulang halaman setelah memeriksa koneksi internet.');
     });
 
-    range.addEventListener('input', updateCentury);
+    function applyTimelineFilter() {
+      const filter = document.getElementById('centuryFilter');
+      if (!filter) return;
+      filter.value = String(range.value);
+      filter.dispatchEvent(new Event('change'));
+    }
+
+    // Keep the CE century selector and timeline slider in sync.
+    document.getElementById('centuryFilter')?.addEventListener('change', (event) => {
+      const selected = event.currentTarget.value;
+      if (/^\d+$/.test(selected)) {
+        range.value = selected;
+        updateCentury();
+      }
+    });
+
+    range.addEventListener('input', () => {
+      updateCentury();
+      applyTimelineFilter();
+    });
     document.getElementById('previousCentury').addEventListener('click', () => {
       range.value = Math.max(1, Number(range.value) - 1);
       updateCentury();
+      applyTimelineFilter();
     });
     document.getElementById('nextCentury').addEventListener('click', () => {
       range.value = Math.min(21, Number(range.value) + 1);
       updateCentury();
+      applyTimelineFilter();
     });
 
     const menuToggle = document.getElementById('menuToggle');
@@ -921,6 +991,7 @@
       if (!selectedMarker) resetLocationPanel();
       else document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
       updateCentury();
+      window.dispatchEvent(new Event('archive:language-change'));
     });
 
     // Search behavior is implemented in assets/history-search.js.

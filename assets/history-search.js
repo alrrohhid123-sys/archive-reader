@@ -79,6 +79,10 @@
  let currentEntities={};
  let searchRequest=0;
 
+ function focusAtlas(){
+  document.querySelector('header [data-page-link="atlas"]')?.click();
+  requestAnimationFrame(()=>document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'}));
+ }
  function state(message){
   results.replaceChildren();
   const n=document.createElement('div');
@@ -249,13 +253,13 @@
      coordinateSource:resolved?.source||null,
      year:primaryYear(entity)
     }}));
-    document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
+    focusAtlas();
    }catch(error){
     console.error('Archive Reader location lookup:',error);
     window.dispatchEvent(new CustomEvent('archive:select-entity',{detail:{
      title:item.label||item.id,lat:null,lng:null,year:primaryYear(entity)
     }}));
-    document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
+    focusAtlas();
    }finally{
     btn.disabled=false;
     btn.textContent=l==='id'?'Telusuri pada atlas →':'Explore in atlas →';

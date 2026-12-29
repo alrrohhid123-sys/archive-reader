@@ -190,3 +190,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 
 .nearby-focus{display:inline-flex;align-items:center;margin-top:8px;padding:6px 10px;border:1px solid #e1e5dd;border-radius:999px;background:#fffefa;color:#506a56;font:9px Inter,Arial,sans-serif;cursor:pointer}
 .nearby-focus:hover{background:#eef3ec;border-color:#c3d0c2}
+
+
+.source-state{display:inline-flex;align-self:flex-start;padding:4px 7px;border-radius:999px;font:7px Inter,Arial,sans-serif;letter-spacing:.08em;background:#f1f3ee;color:#68786a}
+.source-state.is-connected{background:#edf3ed;color:#45634b}
+.source-state.is-unverified{background:#f7f1e6;color:#8b7148}
+.source-state.is-reference{background:#f1f1ee;color:#81867d}

@@ -1283,6 +1283,7 @@
               endpoint.search = new URLSearchParams({
                 lang: 'en',
                 limit: '100',
+                where: 'category in ("Cultural", "Mixed")',
                 'geofilter.distance': 'geo_point_2d,' + lat + ',' + lng + ',20000'
               });
               const response = await fetch(endpoint);

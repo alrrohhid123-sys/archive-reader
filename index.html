@@ -1743,6 +1743,48 @@
             }
           },
           {
+            name: 'Banda Aceh Cultural Heritage Register — Disdikbud',
+            run: async () => {
+              // Curated coordinates from published municipal heritage records.
+              // Each entry links to its individual record and municipal designation.
+              const records = [
+                { name: 'Monumen Kereta Api', lat: 5.5518755781, lng: 95.3246739201, id: 274, year: 2022 },
+                { name: 'Pendopo Gubernur', lat: 5.5464690913, lng: 95.3267837404, id: 222, year: 1999 },
+                { name: 'Komplek Makam Tuan Maqdum', lat: 5.5384764599, lng: 95.3106358503, id: 259, year: 2020 },
+                { name: 'Komplek Makam Syaikh Muhammad', lat: 5.5380008812, lng: 95.3502695766, id: 253, year: 2020 },
+                { name: 'Komplek Makam Tuan di Kandang', lat: 5.5689474104, lng: 95.3301972958, id: 241, year: 2019 },
+                { name: 'Komplek Makam Raja Raden', lat: 5.5348353149, lng: 95.3227899455, id: 258, year: 2020 },
+                { name: 'Komplek Makam Asta Katib Sri Raja', lat: 5.5363888889, lng: 95.3226388889, id: 260, year: 2020 },
+                { name: 'Kapal PLTD Apung', lat: 5.5477512376, lng: 95.3092253243, id: 234, year: 2019 },
+                { name: 'Gedung SMA Negeri 1 Banda Aceh', lat: 5.5503434378, lng: 95.3179767291, id: 275, year: 2022 },
+                { name: 'Rumoh Aceh — Museum Aceh', lat: 5.5653555556, lng: 95.3206361111, id: 276, year: 2023 }
+              ];
+              return records.map(record => {
+                const distanceKm = nearbyDistanceKm(lat, lng, record.lat, record.lng);
+                if (distanceKm > 20) return null;
+                return {
+                  ...record, distanceKm,
+                  description: 'Banda Aceh, Aceh · Penetapan pemerintah daerah ' + record.year,
+                  designation: 'Cagar Budaya · SK penetapan pemerintah daerah',
+                  source: 'Budaya Aceh — registri cagar budaya daerah',
+                  sourceUrl: 'https://www.budayaaceh.com/cagar-budaya/' + record.id + '/' + ({
+                    274: 'monumen-kereta-api',
+                    222: 'pendopo-gubernur',
+                    259: 'komplek-makam-tuan-maqdum-sayed-muhammad-ibnu-sayed-al-kadir',
+                    253: 'komplek-makam-syaikh-muhammad',
+                    241: 'komplek-makam-tuan-di-kandang',
+                    258: 'komplek-makam-raja-raden',
+                    260: 'komplek-makam-asta-katib-sri-raja',
+                    234: 'kapal-pltd-apung',
+                    275: 'gedung-sma-negeri-1-banda-aceh',
+                    276: 'rumoh-aceh-museum-aceh'
+                  })[record.id],
+                  id: 'ACEH-' + record.id
+                };
+              }).filter(Boolean);
+            }
+          },
+          {
             name: 'Wikidata — global heritage records',
             run: async () => {
               const point = 'Point(' + lng + ' ' + lat + ')';

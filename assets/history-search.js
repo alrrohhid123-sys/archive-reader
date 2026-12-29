@@ -21,40 +21,39 @@
   n.textContent=message;
   results.appendChild(n);
  }
- function year(claims,property){
-  const time=claims?.[property]?.[0]?.mainsnak?.datavalue?.value?.time;
-  const match=time?.match(/([+-])(\d+)-/);
-  return match?Number(match[1]+match[2]):null;
- }
- function entityYear(entity){
+ function entityYears(entity){
   const claims=entity?.claims||{};
-  for(const property of ['P571','P569','P580','P585']){
-   const value=year(claims,property);
-   if(value!==null)return value;
-  }
-  return null;
+  const years=['P571','P569','P580','P585'].flatMap(property=>
+   (claims[property]||[]).map(statement=>{
+    const time=statement?.mainsnak?.datavalue?.value?.time;
+    const match=time?.match(/([+-])(\\d+)-/);
+    return match?Number(match[1]+match[2]):null;
+   })
+  ).filter(value=>value!==null&&Number.isFinite(value));
+  return [...new Set(years)].sort((a,b)=>a-b);
+ }
+ function formatYear(value,l){
+  return value<=0?Math.abs(value)+(l==='id'?' SM':' BCE'):value+(l==='id'?' M':' CE');
  }
  function matchesFilter(entity){
   const selected=centuryFilter.value;
   if(selected==='all')return true;
-  const value=entityYear(entity);
-  if(value===null)return false;
-  if(selected==='bce')return value<0;
-  if(value<1)return false;
-  return Math.floor((value-1)/100)+1===Number(selected);
+  const years=entityYears(entity);
+  if(selected==='bce')return years.some(value=>value<=0);
+  return years.some(value=>value>=1&&Math.floor((value-1)/100)+1===Number(selected));
  }
  function render(item,entity,l){
   const w=words[l],claims=entity?.claims||{};
   const point=claims.P625?.[0]?.mainsnak?.datavalue?.value;
   const coords=point&&Number.isFinite(point.latitude)&&Number.isFinite(point.longitude)?{lat:point.latitude,lng:point.longitude}:null;
-  const y=entityYear(entity);
+  const years=entityYears(entity);
   const card=document.createElement('article');card.className='search-result';
   const h=document.createElement('h3');h.textContent=item.label||item.id;card.appendChild(h);
   const p=document.createElement('p');p.textContent=item.description||w.noDescription;card.appendChild(p);
   const meta=document.createElement('div');meta.className='search-result-meta';
   const id=document.createElement('span');id.className='qid';id.textContent=item.id;meta.appendChild(id);
   const loc=document.createElement('span');loc.textContent=coords?w.coordinates+': '+coords.lat.toFixed(3)+', '+coords.lng.toFixed(3):w.none;meta.appendChild(loc);
-  if(y!==null){const date=document.createElement('span');date.textContent=w.period+': '+(y<0?Math.abs(y)+(l==='id'?' SM':' BCE'):y+(l==='id'?' M':' CE'));meta.appendChild(date);}
+  if(years.length){const date=document.createElement('span');date.textContent=w.period+': '+years.slice(0,3).map(value=>formatYear(value,l)).join(' · ')+(years.length>3?' …':'');meta.appendChild(date);}
   card.appendChild(meta);
 
   const statements=Object.values(claims).flat();
@@ -92,7 +91,7 @@
    [l==='id'?'ID Wikidata':'Wikidata ID',item.id],
    [l==='id'?'Pernyataan terstruktur':'Structured statements',String(statementCount)],
    [l==='id'?'Jumlah rujukan':'Reference count',String(referenceCount)],
-   [w.period,y===null?(l==='id'?'Tidak tercatat':'Not recorded'):(y<0?Math.abs(y)+(l==='id'?' SM':' BCE'):y+(l==='id'?' M':' CE'))],
+   [w.period,years.length?years.slice(0,3).map(value=>formatYear(value,l)).join(' · ')+(years.length>3?' …':''):(l==='id'?'Tidak tercatat':'Not recorded')],
    [w.coordinates,coords?coords.lat.toFixed(5)+', '+coords.lng.toFixed(5):w.none]
   ];
   detailRows.forEach(([label,value])=>{
@@ -103,8 +102,8 @@
   });
   const caveat=document.createElement('p');caveat.className='search-detail-note';
   caveat.textContent=l==='id'
-   ?'Data terstruktur ini berasal dari Wikidata dan dapat berisi informasi yang belum lengkap atau diperdebatkan. Jumlah rujukan bukan jaminan bahwa setiap klaim telah diverifikasi secara akademis.'
-   :'These structured data come from Wikidata and may be incomplete or disputed. A reference count does not guarantee that every claim has been academically verified.';
+   ?'Data terstruktur ini berasal dari Wikidata dan dapat berisi informasi yang belum lengkap atau diperdebatkan. Filter periode mencocokkan tanggal dari beberapa jenis klaim; tanggal tersebut belum tentu menunjukkan waktu peristiwa yang sama. Jumlah rujukan bukan jaminan verifikasi akademis.'
+   :'These structured data come from Wikidata and may be incomplete or disputed. The period filter checks dates across several claim types; those dates may not represent the same historical event. A reference count does not guarantee academic verification.';
   detailBody.appendChild(caveat);
   detail.appendChild(detailBody);card.appendChild(detail);
 

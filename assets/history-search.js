@@ -315,7 +315,8 @@
  window.addEventListener('archive:language-change',()=>{
   const query=input.value.trim();
   if(query.length>=2)search(query);
-  else renderResults();
+  else if(currentItems.length)renderResults();
+  else results.replaceChildren();
  });
  centuryFilter.addEventListener('change',renderResults);
  window.addEventListener('archive:map-location-selected',()=>{

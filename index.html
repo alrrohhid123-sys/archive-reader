@@ -1110,9 +1110,23 @@
             link.textContent = row.label?.value || row.item.value.split('/').pop();
             item.appendChild(link);
             if (row.description?.value) { const p = document.createElement('p'); p.textContent = row.description.value; item.appendChild(p); }
-            if (row.designationName?.value) { const designation = document.createElement('div'); designation.className = 'nearby-date'; designation.textContent = (currentLanguage === 'id' ? 'Penetapan: ' : 'Designation: ') + row.designationName.value; item.appendChild(designation); }
+            if (row.designationName?.value) {
+              const designation = document.createElement('div');
+              designation.className = 'nearby-date';
+              designation.appendChild(document.createTextNode((currentLanguage === 'id' ? 'Status: ' : 'Status: ')));
+              if (row.sourceURL?.value) {
+                const source = document.createElement('a');
+                source.href = row.sourceURL.value;
+                source.target = '_blank';
+                source.rel = 'noopener noreferrer';
+                source.textContent = row.designationName.value;
+                designation.appendChild(source);
+              } else {
+                designation.appendChild(document.createTextNode(row.designationName.value));
+              }
+              item.appendChild(designation);
+            }
             if (row.nearestDistance?.value) { const distance = document.createElement('div'); distance.className = 'nearby-date'; distance.textContent = Number(row.nearestDistance.value).toFixed(2) + ' km'; item.appendChild(distance); }
-            if (row.sourceURL?.value) { const source = document.createElement('a'); source.href = row.sourceURL.value; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = currentLanguage === 'id' ? 'Buka referensi penetapan' : 'Open designation reference'; item.appendChild(source); }
             if (row.siteDate?.value) {
               const date = document.createElement('div'); date.className = 'nearby-date';
               const match = row.siteDate.value.match(/([+-]?\d+)-/);

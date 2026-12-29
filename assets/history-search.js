@@ -6,8 +6,8 @@
  if(!form||!input||!results||!centuryFilter)return;
 
  const words={
-  id:{loading:'Mencari di Wikidata…',empty:'Tidak ada hasil yang cocok. Coba kata kunci lebih spesifik.',error:'Pencarian gagal. Periksa koneksi internet lalu coba lagi.',noDescription:'Deskripsi belum tersedia.',source:'Buka entri Wikidata',article:'Baca artikel',coordinates:'Koordinat',period:'Periode',none:'Koordinat belum tersedia',count:'hasil ditemukan',filteredEmpty:'Tidak ada entri bertanggal pada periode ini. Coba pilih Semua abad.'},
-  en:{loading:'Searching Wikidata…',empty:'No matching results. Try a more specific search term.',error:'Search failed. Check your connection and try again.',noDescription:'No description available.',source:'Open Wikidata entry',article:'Read article',coordinates:'Coordinates',period:'Period',none:'Coordinates unavailable',count:'results found',filteredEmpty:'No dated entries in this period. Try All centuries.'}
+  id:{loading:'Mencari di Wikidata…',empty:'Tidak ada hasil yang cocok. Coba kata kunci lebih spesifik.',error:'Pencarian gagal. Periksa koneksi internet lalu coba lagi.',noDescription:'Deskripsi belum tersedia.',source:'Buka entri Wikidata',article:'Baca artikel',coordinates:'Koordinat',period:'Periode',none:'Koordinat belum tersedia',count:'hasil ditemukan',filteredEmpty:'Tidak ada hasil yang cocok. Coba kata kunci lain.'},
+  en:{loading:'Searching Wikidata…',empty:'No matching results. Try a more specific search term.',error:'Search failed. Check your connection and try again.',noDescription:'No description available.',source:'Open Wikidata entry',article:'Read article',coordinates:'Coordinates',period:'Period',none:'Coordinates unavailable',count:'results found',filteredEmpty:'No matching results. Try another search term.'}
  };
  const lang=()=>document.documentElement.lang==='en'?'en':'id';
  let currentItems=[];
@@ -34,7 +34,7 @@
  }
  function primaryYear(entity){
   const claims=entity?.claims||{};
-  for(const property of ['P585','P580','P571','P569']){
+  for(const property of ['P571','P580','P585','P569']){
    const statement=(claims[property]||[]).find(entry=>entry?.mainsnak?.datavalue?.value?.time);
    const time=statement?.mainsnak?.datavalue?.value?.time;
    const match=time?.match(/([+-])(\d+)-/);
@@ -155,13 +155,13 @@
  }
  function renderResults(){
   const l=lang(),w=words[l];
-  const filtered=currentItems.filter(item=>matchesFilter(currentEntities[item.id]));
+  const allResults=currentItems;
   results.replaceChildren();
-  if(!filtered.length){
-   state(currentItems.length?w.filteredEmpty:w.empty);
+  if(!allResults.length){
+   state(w.empty);
    return;
   }
-  const visible=filtered.slice(0,20);
+  const visible=allResults.slice(0,20);
   const label=document.createElement('div');label.className='search-state';
   label.textContent=visible.length+' '+(l==='id'?'ditampilkan dari ':'shown of ')+filtered.length+' '+w.count+' · Wikidata';
   results.appendChild(label);

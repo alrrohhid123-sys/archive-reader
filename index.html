@@ -1267,14 +1267,14 @@
           // Fetch up to four geometry batches concurrently instead of waiting for each batch sequentially.
           const batches = [];
           // ArcGIS accepts larger objectId lists; fewer requests reduce per-snapshot latency.
-          const batchSize = 150;
+          const batchSize = 400;
           for (let offset = 0; offset < objectIds.length; offset += batchSize) {
             batches.push(objectIds.slice(offset, offset + batchSize));
           }
           const features = [];
-          for (let offset = 0; offset < batches.length; offset += 6) {
+          for (let offset = 0; offset < batches.length; offset += 8) {
             if (requestId !== historicalRequestId) return;
-            const chunk = await Promise.all(batches.slice(offset, offset + 6).map(async ids => {
+            const chunk = await Promise.all(batches.slice(offset, offset + 8).map(async ids => {
               const params = new URLSearchParams({
                 objectIds: ids.join(','),
                 outFields: 'Name,Year,Color,Type',
@@ -1365,7 +1365,7 @@
         // Render labels in small idle-time batches after polygon colors are visible.
         const addLabelsInChunks = (offset = 0) => {
           if (viewer.isDestroyed() || !historicalDataSourceCache.has(snapshotYear)) return;
-          const end = Math.min(offset + 60, labelCandidates.length);
+          const end = Math.min(offset + 100, labelCandidates.length);
           for (let index = offset; index < end; index++) {
             const { entity, historicalName } = labelCandidates[index];
             const hierarchy = entity.polygon.hierarchy?.getValue?.(Cesium.JulianDate.now());
@@ -1387,12 +1387,12 @@
           viewer.scene.requestRender();
           if (end < labelCandidates.length) {
             const schedule = window.requestIdleCallback || (callback => window.setTimeout(callback, 30));
-            schedule(() => addLabelsInChunks(end), { timeout: 120 });
+            schedule(() => addLabelsInChunks(end), { timeout: 50 });
           }
         };
         if (labelCandidates.length) {
           const schedule = window.requestIdleCallback || (callback => window.setTimeout(callback, 30));
-          schedule(() => addLabelsInChunks(0), { timeout: 120 });
+          schedule(() => addLabelsInChunks(0), { timeout: 50 });
         }
         const label = snapshotYear < 0
           ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')

@@ -41,39 +41,81 @@
  const original='https://'+lang+'.wikipedia.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_'));
  sourceNode.innerHTML='<strong>'+text.source+'</strong><p>Wikipedia · '+lang.toUpperCase()+'</p><a href="'+original+'" target="_blank" rel="noopener noreferrer">'+(lang==='id'?'Buka halaman asli ↗':'Open original page ↗')+'</a><small>'+text.license+' <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</small>';
  const endpoint='https://'+lang+'.wikipedia.org/api/rest_v1/page/html/'+encodeURIComponent(title.replace(/ /g,'_'));
- fetch(endpoint,{headers:{Accept:'text/html'}}).then(response=>{
-  if(!response.ok)throw new Error('HTTP '+response.status);
-  return response.text();
- }).then(raw=>{
-  if(!window.DOMPurify)throw new Error('Sanitizer unavailable');
-  const safe=DOMPurify.sanitize(raw,{WHOLE_DOCUMENT:true,ADD_TAGS:['figure','figcaption','section'],ADD_ATTR:['colspan','rowspan','scope','aria-label']});
-  const parsed=new DOMParser().parseFromString(safe,'text/html');
-  const main=parsed.querySelector('main')||parsed.querySelector('[role=main]')||parsed.body;
-  const content=main.cloneNode(true);
-  content.querySelectorAll('script,style,nav,header,footer,.mw-editsection,.noprint,.catlinks,.metadata,.hatnote,.shortdescription,.mw-indicators').forEach(node=>node.remove());
-  content.querySelectorAll('a').forEach(link=>{
-   const href=link.getAttribute('href');
-   if(href&&href.startsWith('/wiki/'))link.href='https://'+lang+'.wikipedia.org'+href;
-   link.target='_blank';link.rel='noopener noreferrer';
+ let activeController=null;
+ let requestId=0;
+ let sectionObserver=null;
+ const setActiveSection=(id)=>{
+  contentsNode.querySelectorAll('a').forEach(link=>{
+   const active=link.getAttribute('href')==='#'+id;
+   link.classList.toggle('is-active',active);
+   if(active)link.setAttribute('aria-current','location');
+   else link.removeAttribute('aria-current');
   });
-  content.querySelectorAll('img').forEach(img=>{
-   img.loading='lazy';img.referrerPolicy='no-referrer';
-   if(img.getAttribute('src')?.startsWith('//'))img.src='https:'+img.getAttribute('src');
-  });
-  articleNode.innerHTML=DOMPurify.sanitize(content.innerHTML,{ADD_TAGS:['figure','figcaption'],ADD_ATTR:['colspan','rowspan','scope','aria-label','loading','referrerpolicy']});
-  const headings=[...articleNode.querySelectorAll('h2,h3')].filter(node=>node.textContent.trim());
-  contentsNode.replaceChildren();
-  if(!headings.length){const note=document.createElement('span');note.textContent=text.empty;contentsNode.append(note);}
-  headings.forEach((heading,index)=>{
-   const id='section-'+index;heading.id=id;
-   const link=document.createElement('a');link.href='#'+id;link.textContent=heading.textContent.replace(/\[.*?\]/g,'').trim();
-   contentsNode.append(link);
-  });
-  articleNode.querySelectorAll('table').forEach(table=>table.classList.add('reader-table'));
-  updateReadingProgress();
- }).catch(error=>{
-  console.error('Archive Reader article:',error);
-  articleNode.innerHTML='<div class="reader-error"><h2>'+(lang==='id'?'Artikel tidak tersedia':'Article unavailable')+'</h2><p>'+text.error+'</p><a href="'+original+'" target="_blank" rel="noopener noreferrer">'+(lang==='id'?'Buka sumber asli':'Open original source')+' ↗</a></div>';
-  contentsNode.textContent='—';
- });
+ };
+ const observeSections=(headings)=>{
+  if(sectionObserver)sectionObserver.disconnect();
+  if(!('IntersectionObserver' in window)||!headings.length)return;
+  sectionObserver=new IntersectionObserver(entries=>{
+   const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);
+   if(visible.length)setActiveSection(visible[0].target.id);
+  },{root:null,rootMargin:'-14% 0px -72% 0px',threshold:0});
+  headings.forEach(heading=>sectionObserver.observe(heading));
+ };
+ const loadArticle=()=>{
+  const currentRequest=++requestId;
+  if(activeController)activeController.abort();
+  activeController=new AbortController();
+  const controller=activeController;
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  articleNode.setAttribute('aria-busy','true');
+  articleNode.innerHTML='<div class="reader-loading"><span class="reader-spinner"></span><p>'+text.loading+'</p></div>';
+  fetch(endpoint,{headers:{Accept:'text/html'},signal:controller.signal}).then(response=>{
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   return response.text();
+  }).then(raw=>{
+   if(currentRequest!==requestId)return;
+   if(!window.DOMPurify)throw new Error('Sanitizer unavailable');
+   const safe=DOMPurify.sanitize(raw,{WHOLE_DOCUMENT:true,ADD_TAGS:['figure','figcaption','section'],ADD_ATTR:['colspan','rowspan','scope','aria-label']});
+   const parsed=new DOMParser().parseFromString(safe,'text/html');
+   const main=parsed.querySelector('main')||parsed.querySelector('[role=main]')||parsed.body;
+   const content=main.cloneNode(true);
+   content.querySelectorAll('script,style,nav,header,footer,.mw-editsection,.noprint,.catlinks,.metadata,.hatnote,.shortdescription,.mw-indicators').forEach(node=>node.remove());
+   content.querySelectorAll('a').forEach(link=>{
+    const href=link.getAttribute('href');
+    if(href&&href.startsWith('/wiki/'))link.href='https://'+lang+'.wikipedia.org'+href;
+    link.target='_blank';link.rel='noopener noreferrer';
+   });
+   content.querySelectorAll('img').forEach(img=>{
+    img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    if(img.getAttribute('src')?.startsWith('//'))img.src='https:'+img.getAttribute('src');
+   });
+   articleNode.innerHTML=DOMPurify.sanitize(content.innerHTML,{ADD_TAGS:['figure','figcaption'],ADD_ATTR:['colspan','rowspan','scope','aria-label','loading','decoding','referrerpolicy']});
+   const headings=[...articleNode.querySelectorAll('h2,h3')].filter(node=>node.textContent.trim());
+   contentsNode.replaceChildren();
+   if(!headings.length){
+    const note=document.createElement('span');note.textContent=text.empty;contentsNode.append(note);
+   }
+   headings.forEach((heading,index)=>{
+    const id='section-'+index;heading.id=id;
+    const link=document.createElement('a');link.href='#'+id;link.textContent=heading.textContent.replace(/\\[.*?\\]/g,'').trim();
+    link.addEventListener('click',()=>setActiveSection(id));
+    contentsNode.append(link);
+   });
+   articleNode.querySelectorAll('table').forEach(table=>{
+    const wrapper=document.createElement('div');wrapper.className='reader-table-scroll';
+    table.parentNode.insertBefore(wrapper,table);wrapper.append(table);
+   });
+   observeSections(headings);
+   articleNode.removeAttribute('aria-busy');
+   updateReadingProgress();
+  }).catch(error=>{
+   if(currentRequest!==requestId)return;
+   console.error('Archive Reader article:',error);
+   articleNode.innerHTML='<div class="reader-error"><h2>'+(lang==='id'?'Artikel tidak tersedia':'Article unavailable')+'</h2><p>'+text.error+'</p><a href="'+original+'" target="_blank" rel="noopener noreferrer">'+(lang==='id'?'Buka sumber asli':'Open original source')+' ↗</a><br><button class="reader-retry" id="readerRetry" type="button">'+(lang==='id'?'Coba lagi':'Try again')+'</button></div>';
+   articleNode.removeAttribute('aria-busy');
+   contentsNode.textContent='—';
+   document.getElementById('readerRetry')?.addEventListener('click',loadArticle);
+  }).finally(()=>clearTimeout(timeout));
+ };
+ loadArticle();
 })();

@@ -1362,6 +1362,7 @@
             all.push(...result.value);
             sourceStatus.push(sources[index].name);
           } else {
+            sourceStatus.push(sources[index].name + (currentLanguage === 'id' ? ' (tidak tersedia)' : ' (unavailable)'));
             console.warn('Archive Reader source unavailable:', sources[index].name, result.reason);
           }
         });
@@ -1395,7 +1396,7 @@
           list.appendChild(empty);
           const status = document.createElement('p');
           status.className = 'nearby-empty';
-          status.textContent = (currentLanguage === 'id' ? 'Sumber aktif: ' : 'Sources reached: ') + (sourceStatus.join('; ') || (currentLanguage === 'id' ? 'tidak ada' : 'none'));
+          status.textContent = (currentLanguage === 'id' ? 'Status sumber: ' : 'Source status: ') + (sourceStatus.join('; ') || (currentLanguage === 'id' ? 'tidak ada' : 'none'));
           list.appendChild(status);
           return;
         }
@@ -1449,7 +1450,7 @@
         });
         const footer = document.createElement('p');
         footer.className = 'nearby-empty';
-        footer.textContent = (currentLanguage === 'id' ? 'Sumber berhasil diakses: ' : 'Sources reached: ') + sourceStatus.join('; ');
+        footer.textContent = (currentLanguage === 'id' ? 'Sumber berhasil diakses: ' : 'Source status: ') + sourceStatus.join('; ');
         list.appendChild(footer);
       }
       // A new search selection invalidates any older nearby lookup and clears its results.

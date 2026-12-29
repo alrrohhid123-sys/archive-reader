@@ -851,6 +851,7 @@
     let viewer = null;
     let selectedMarker = null;
     let selectedCentury = 21;
+    let selectedYear = new Date().getFullYear();
     let currentLanguage = 'id';
 
     const range = document.getElementById('centuryRange');
@@ -905,7 +906,21 @@
       if (modernStreetLayer) modernStreetLayer.show = false;
       if (satelliteLayer) satelliteLayer.show = true;
       centuryDisplay.textContent = centuryText(selectedCentury);
-      syncYearRange(previousCentury === selectedCentury ? selectedYear : preferredYear);
+      syncYearRange(Number.isFinite(preferredYear) ? preferredYear : (previousCentury === selectedCentury ? selectedYear : undefined));
+      if (previousCentury !== selectedCentury) clearMapSelectionForTimelineChange();
+    }
+
+    function clearMapSelectionForTimelineChange() {
+      window.dispatchEvent(new Event('archive:map-location-selected'));
+      if (selectedMarker && viewer && !viewer.isDestroyed()) {
+        viewer.entities.remove(selectedMarker);
+        selectedMarker = null;
+      }
+      locationRequest++;
+      document.getElementById('nearbyCount').textContent = '—';
+      document.getElementById('nearbyHistory').replaceChildren();
+      resetLocationPanel();
+      document.getElementById('periodValue').textContent = formatYear(selectedYear);
     }
 
     function resetLocationPanel() {
@@ -1036,9 +1051,7 @@
         : 'This territory was selected from the Cliopatria v1.2 historical boundary reconstruction. Loading its political identity and related historical records.';
       if (coordinateLabel) coordinateLabel.textContent = currentLanguage === 'id' ? 'Titik pilihan' : 'Selected point';
       document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
-      document.getElementById('periodValue').textContent = snapshot < 0
-        ? Math.abs(snapshot) + (currentLanguage === 'id' ? ' SM' : ' BCE')
-        : snapshot + (currentLanguage === 'id' ? ' M' : ' CE');
+      document.getElementById('periodValue').textContent = formatYear(selectedYear);
       count.textContent = '…';
       list.replaceChildren();
       const loading = document.createElement('p');
@@ -1064,6 +1077,7 @@
           ? Math.abs(value) + (currentLanguage === 'id' ? ' SM' : ' BCE')
           : value + (currentLanguage === 'id' ? ' M' : ' CE');
         const rows = [];
+        rows.push([currentLanguage === 'id' ? 'Snapshot peta' : 'Map snapshot', formatYear(snapshot)]);
         if (polity?.types?.length) rows.push([currentLanguage === 'id' ? 'Jenis entitas' : 'Entity type', polity.types.join(', ')]);
         if (polity?.start !== null && polity?.start !== undefined) rows.push([currentLanguage === 'id' ? 'Berdiri' : 'Established', formatYear(polity.start)]);
         if (polity?.end !== null && polity?.end !== undefined) rows.push([currentLanguage === 'id' ? 'Berakhir' : 'Ended', formatYear(polity.end)]);
@@ -1142,8 +1156,8 @@
         if (modernStreetLayer) modernStreetLayer.show = false;
         if (satelliteLayer) satelliteLayer.show = true;
         setHistoricalStatus(currentLanguage === 'id'
-          ? 'PETA MODERN · ESRI WORLD IMAGERY & NAMA TEMPAT TERKINI'
-          : 'MODERN MAP · ESRI WORLD IMAGERY & CURRENT PLACE NAMES');
+          ? 'PETA MODERN · TAHUN DIPILIH ' + formatYear(requestedYear) + ' · CITRA & NAMA TEMPAT TERKINI'
+          : 'MODERN MAP · SELECTED YEAR ' + formatYear(requestedYear) + ' · CURRENT IMAGERY & PLACE NAMES');
         return;
       }
       if (modernReferenceLayer) modernReferenceLayer.show = false;
@@ -1255,7 +1269,7 @@
         const label = snapshotYear < 0
           ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')
           : snapshotYear + (currentLanguage === 'id' ? ' M' : ' CE');
-        setHistoricalStatus((currentLanguage === 'id' ? 'REKONSTRUKSI INDIKATIF · SNAPSHOT ' : 'INDICATIVE RECONSTRUCTION · SNAPSHOT ') + label + ' · CLIopATRIA v1.2');
+        setHistoricalStatus((currentLanguage === 'id' ? 'TAHUN DIPILIH ' + formatYear(requestedYear) + ' · SNAPSHOT ' : 'SELECTED YEAR ' + formatYear(requestedYear) + ' · SNAPSHOT ') + label + ' · CLIOPATRIA v1.2');
       } catch (error) {
         if (requestId !== historicalRequestId) return;
         console.error('Historical territory layer failed:', error);
@@ -1748,9 +1762,7 @@
         const coordinateLabel = document.getElementById('coordinateLabel');
         if (coordinateLabel) coordinateLabel.textContent = currentLanguage === 'id' ? 'Koordinat' : 'Coordinates';
         document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
-        document.getElementById('periodValue').textContent = selectedCentury === 21
-          ? (currentLanguage === 'id' ? 'Abad ke-21' : '21st century')
-          : (currentLanguage === 'id' ? 'Abad ke-' + selectedCentury : selectedCentury + 'th century');
+        document.getElementById('periodValue').textContent = formatYear(selectedYear);
         if (selectedCentury === 21) loadNearbyHistory(lat, lng);
         else {
           document.getElementById('nearbyCount').textContent = '0';
@@ -1818,7 +1830,7 @@
     yearRange.addEventListener('input', () => {
       selectedYear = Number(yearRange.value);
       yearDisplay.textContent = formatYear(selectedYear);
-      periodValue.textContent = formatYear(selectedYear);
+      clearMapSelectionForTimelineChange();
       scheduleHistoricalSnapshot(selectedYear);
     });
     document.getElementById('previousYear').addEventListener('click', () => {
@@ -1940,8 +1952,9 @@
         document.getElementById('centuryFilter').value = selectedPeriod;
         range.value = year <= 0 ? '0' : selectedPeriod;
         updateCentury(year);
+        yearDisplay.textContent = formatYear(selectedYear);
         document.getElementById('centuryFilter').dispatchEvent(new Event('change'));
-        scheduleHistoricalSnapshot(year);
+        scheduleHistoricalSnapshot(selectedYear);
       }
     });
 

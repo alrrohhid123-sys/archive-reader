@@ -5,6 +5,71 @@
  const centuryFilter=document.getElementById('centuryFilter');
  if(!form||!input||!results||!centuryFilter)return;
 
+
+ // Reduce simultaneous information density: keep the atlas dominant and
+ // place location details inside a disclosure panel beneath the globe.
+ const panel=document.querySelector('.side-panel');
+ if(panel&&!panel.querySelector('.location-drawer')){
+  const label=panel.querySelector('.panel-label');
+  const title=panel.querySelector('#locationTitle');
+  const drawer=document.createElement('details');
+  drawer.className='location-drawer';
+  const summary=document.createElement('summary');
+  summary.className='location-summary';
+  if(label)summary.appendChild(label);
+  if(title)summary.appendChild(title);
+  const content=document.createElement('div');
+  content.className='location-content';
+  while(panel.firstChild)content.appendChild(panel.firstChild);
+  drawer.append(summary,content);
+  panel.appendChild(drawer);
+ }
+ const layoutStyle=document.createElement('style');
+ layoutStyle.id='archive-reader-layout-refinement';
+ layoutStyle.textContent=`
+  .shell{max-width:1600px;padding-left:clamp(18px,4vw,64px);padding-right:clamp(18px,4vw,64px)}
+  .intro{padding-top:42px;padding-bottom:30px;margin-bottom:22px}
+  .intro-note{display:none}
+  h1{font-size:clamp(36px,4.2vw,56px);max-width:700px}
+  .intro p{max-width:620px}
+  .atlas-card{margin-bottom:48px}
+  .atlas-top{min-height:64px;padding:14px 20px}
+  .map-layout{display:block;min-height:0}
+  #map{height:min(72vh,760px);min-height:520px}
+  .side-panel{display:block;padding:0;border:0;border-top:1px solid var(--line);background:#fffefa}
+  .location-drawer{width:100%}
+  .location-summary{display:flex;align-items:center;gap:18px;min-height:68px;padding:12px 22px;cursor:pointer;list-style:none}
+  .location-summary::-webkit-details-marker{display:none}
+  .location-summary:after{content:'+';margin-left:auto;color:var(--olive-dark);font-size:20px;font-weight:300}
+  .location-drawer[open] .location-summary:after{content:'−'}
+  .location-summary .panel-label{flex:0 0 auto;margin:0}
+  .location-summary .panel-title{margin:0;font-size:20px;line-height:1.3}
+  .location-content{padding:4px 24px 22px;max-width:920px}
+  .location-content .panel-copy{max-width:760px}
+  .location-content .panel-rule{margin:16px 0 8px}
+  .location-content .nearby-history{margin:14px 0}
+  .location-content .status-note{margin-top:14px;max-width:760px}
+  .timeline{padding:18px 22px 16px}
+  .timeline-head{margin-bottom:12px}
+  .timeline-caption{margin-top:9px}
+  .below{gap:48px;margin-bottom:64px}
+  .info-card{padding-top:22px}
+  .search-results{max-width:100%;gap:9px}
+  .search-result{padding:13px 15px}
+  @media(max-width:700px){
+   .intro{padding:32px 0 22px}
+   h1{font-size:clamp(34px,9vw,44px)}
+   #map{height:58vh;min-height:380px}
+   .location-summary{min-height:62px;padding:12px 15px;gap:10px;align-items:flex-start}
+   .location-summary .panel-label{font-size:7px;padding-top:5px}
+   .location-summary .panel-title{font-size:18px}
+   .location-content{padding:2px 16px 18px}
+   .timeline{padding:17px 15px}
+   .below{gap:28px;margin-bottom:42px}
+  }
+ `;
+ document.head.appendChild(layoutStyle);
+
  const words={
   id:{loading:'Mencari di Wikidata…',empty:'Tidak ada hasil yang cocok. Coba kata kunci lebih spesifik.',error:'Pencarian gagal. Periksa koneksi internet lalu coba lagi.',noDescription:'Deskripsi belum tersedia.',source:'Buka entri Wikidata',article:'Baca artikel',coordinates:'Koordinat',period:'Periode',none:'Koordinat belum tersedia',count:'hasil ditemukan',filteredEmpty:'Tidak ada hasil yang cocok. Coba kata kunci lain.'},
   en:{loading:'Searching Wikidata…',empty:'No matching results. Try a more specific search term.',error:'Search failed. Check your connection and try again.',noDescription:'No description available.',source:'Open Wikidata entry',article:'Read article',coordinates:'Coordinates',period:'Period',none:'Coordinates unavailable',count:'results found',filteredEmpty:'No matching results. Try another search term.'}

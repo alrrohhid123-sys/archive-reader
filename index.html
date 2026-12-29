@@ -771,10 +771,32 @@
           </aside>
         </div>
 
-        <div class="timeline" id="timeline">
-          <div class="timeline-title" data-id="JELAJAHI WAKTU" data-en="EXPLORE TIME">JELAJAHI WAKTU</div>
-          <div class="timeline-caption" data-id="Aktifkan Fokus Globe untuk menggeser abad dan tahun. Peta menampilkan rekonstruksi historis terdekat yang tersedia." data-en="Enter Globe Focus to adjust century and year. The map displays the nearest available historical reconstruction.">Aktifkan Fokus Globe untuk menggeser abad dan tahun. Peta menampilkan rekonstruksi historis terdekat yang tersedia.</div>
-        </div>
+        <section class="timeline" id="timeline" aria-label="World historical chronology">
+          <div class="chronology-heading">
+            <div class="chronology-heading-copy">
+              <div class="chronology-kicker" data-id="INDEKS KRONOLOGI DUNIA" data-en="WORLD CHRONOLOGY INDEX">INDEKS KRONOLOGI DUNIA</div>
+              <h2 data-id="Perjalanan Sejarah Dunia" data-en="A Journey Through World History">Perjalanan Sejarah Dunia</h2>
+            </div>
+            <div class="chronology-current">
+              <span id="chronologyEra">KONTEMPORER</span>
+              <strong id="chronologyYear">2026 M</strong>
+            </div>
+          </div>
+          <div class="chronology-track" id="chronologyTrack" aria-label="Historical periods from BCE to present">
+            <div class="chronology-period" data-period="bce"><span data-id="SEBELUM MASEHI" data-en="BCE">SEBELUM MASEHI</span></div>
+            <div class="chronology-period" data-period="ancient"><span data-id="KUNO" data-en="ANCIENT">KUNO</span></div>
+            <div class="chronology-period" data-period="postclassical"><span data-id="PASCA-KLASIK" data-en="POST-CLASSICAL">PASCA-KLASIK</span></div>
+            <div class="chronology-period" data-period="earlymodern"><span data-id="AWAL MODERN" data-en="EARLY MODERN">AWAL MODERN</span></div>
+            <div class="chronology-period" data-period="modern"><span data-id="MODERN" data-en="MODERN">MODERN</span></div>
+            <div class="chronology-period" data-period="contemporary"><span data-id="KONTEMPORER" data-en="CONTEMPORARY">KONTEMPORER</span></div>
+            <div class="chronology-indicator" id="chronologyIndicator" aria-hidden="true"></div>
+          </div>
+          <div class="chronology-footer">
+            <span id="yearStartLabel">2001</span>
+            <span data-id="Pembagian periode bersifat ringkasan editorial; perubahan sejarah tidak serentak di semua kawasan." data-en="Periods are an editorial overview; historical transitions did not occur simultaneously across all regions.">Pembagian periode bersifat ringkasan editorial; perubahan sejarah tidak serentak di semua kawasan.</span>
+            <span id="yearEndLabel">2026</span>
+          </div>
+        </section>
       </section>
 
       </section>
@@ -889,9 +911,40 @@
         Number.isFinite(preferredYear) ? preferredYear : fallback));
       yearRange.value = String(selectedYear);
       yearDisplay.textContent = formatYear(selectedYear);
-      yearStartLabel.textContent = formatYear(bounds.min);
-      yearEndLabel.textContent = formatYear(bounds.max);
+      if (yearStartLabel) yearStartLabel.textContent = formatYear(bounds.min);
+      if (yearEndLabel) yearEndLabel.textContent = formatYear(bounds.max);
       periodValue.textContent = formatYear(selectedYear);
+      updateChronologyTimeline();
+    }
+
+    function updateChronologyTimeline() {
+      const era = selectedYear < 1 ? 'bce'
+        : selectedYear <= 500 ? 'ancient'
+        : selectedYear <= 1500 ? 'postclassical'
+        : selectedYear <= 1800 ? 'earlymodern'
+        : selectedYear <= 1945 ? 'modern'
+        : 'contemporary';
+      const eraNames = currentLanguage === 'id'
+        ? { bce: 'SEBELUM MASEHI', ancient: 'ZAMAN KUNO', postclassical: 'PASCA-KLASIK', earlymodern: 'AWAL MODERN', modern: 'MODERN', contemporary: 'KONTEMPORER' }
+        : { bce: 'BEFORE COMMON ERA', ancient: 'ANCIENT', postclassical: 'POST-CLASSICAL', earlymodern: 'EARLY MODERN', modern: 'MODERN', contemporary: 'CONTEMPORARY' };
+      const ranges = {
+        bce: [-100, 0], ancient: [1, 500], postclassical: [501, 1500],
+        earlymodern: [1501, 1800], modern: [1801, 1945], contemporary: [1946, new Date().getFullYear()]
+      };
+      const keys = Object.keys(ranges);
+      const index = keys.indexOf(era);
+      const [start, end] = ranges[era];
+      const fraction = Math.max(0, Math.min(1, (selectedYear - start) / Math.max(1, end - start)));
+      const position = ((index + fraction) / keys.length) * 100;
+      const indicator = document.getElementById('chronologyIndicator');
+      const eraLabel = document.getElementById('chronologyEra');
+      const yearLabel = document.getElementById('chronologyYear');
+      if (indicator) indicator.style.left = position + '%';
+      if (eraLabel) eraLabel.textContent = eraNames[era];
+      if (yearLabel) yearLabel.textContent = formatYear(selectedYear);
+      document.querySelectorAll('.chronology-period').forEach(node => {
+        node.classList.toggle('is-active', node.dataset.period === era);
+      });
     }
 
     function centuryText(n) {
@@ -1953,6 +2006,7 @@
     yearRange.addEventListener('input', () => {
       selectedYear = Number(yearRange.value);
       yearDisplay.textContent = formatYear(selectedYear);
+      updateChronologyTimeline();
       clearMapSelectionForTimelineChange();
       scheduleHistoricalSnapshot(selectedYear);
     });
@@ -2079,6 +2133,7 @@
         range.value = year <= 0 ? '0' : selectedPeriod;
         updateCentury(year);
         yearDisplay.textContent = formatYear(selectedYear);
+        updateChronologyTimeline();
         document.getElementById('centuryFilter').dispatchEvent(new Event('change'));
         scheduleHistoricalSnapshot(selectedYear);
       }

@@ -12,6 +12,9 @@
   <meta name="theme-color" content="#f3f0e8">
   <title>Archive Reader — Historical Atlas</title>
   <link rel="preconnect" href="https://cesium.com">
+  <link rel="preconnect" href="https://services2.arcgis.com" crossorigin>
+  <link rel="preconnect" href="https://services.arcgisonline.com" crossorigin>
+  <link rel="preconnect" href="https://www.wikidata.org" crossorigin>
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.125/Build/Cesium/Widgets/widgets.css">
   <style>
@@ -943,6 +946,9 @@
     const CLIOPATRIA_QUERY = 'https://services2.arcgis.com/wx8u046p68e0iGuj/arcgis/rest/services/Aligned_Cliopatria_v1_2_WGS84/FeatureServer/0/query';
     let historicalYearsPromise = null;
     let historicalDataSource = null;
+    let activeSnapshotYear = null;
+    const historicalFeatureCache = new Map();
+    const HISTORICAL_CACHE_LIMIT = 4;
     let historicalRequestId = 0;
     let historicalTimer = null;
 
@@ -1147,6 +1153,7 @@
       if (!viewer || viewer.isDestroyed()) return;
       const requestId = ++historicalRequestId;
       if (selectedCentury === 21) {
+        activeSnapshotYear = null;
         if (historicalDataSource) {
           viewer.dataSources.remove(historicalDataSource, true);
           historicalDataSource = null;
@@ -1187,39 +1194,60 @@
         const snapshotYear = years.reduce((best, year) =>
           Math.abs(year - requestedYear) < Math.abs(best - requestedYear) ? year : best, years[0]);
 
-        const idParams = new URLSearchParams({
-          where: 'Year=' + snapshotYear,
-          returnIdsOnly: 'true',
-          f: 'json'
-        });
-        const idResponse = await fetch(CLIOPATRIA_QUERY + '?' + idParams.toString());
-        if (!idResponse.ok) throw new Error('Historical feature index request failed: ' + idResponse.status);
-        const idData = await idResponse.json();
-        if (idData.error) throw new Error(idData.error.message || 'Historical feature index returned an error');
-        const objectIds = Array.isArray(idData.objectIds) ? idData.objectIds : [];
-        if (!objectIds.length) throw new Error('No historical polygons found for snapshot year ' + snapshotYear);
+        if (activeSnapshotYear === snapshotYear && historicalDataSource) {
+          setHistoricalStatus((currentLanguage === 'id' ? 'TAHUN DIPILIH ' + formatYear(requestedYear) + ' · SNAPSHOT ' : 'SELECTED YEAR ' + formatYear(requestedYear) + ' · SNAPSHOT ') + formatYear(snapshotYear) + ' · CLIOPATRIA v1.2');
+          return;
+        }
 
-        // Fetch geometry in small batches to avoid ArcGIS transfer limits.
-        const features = [];
-        for (let offset = 0; offset < objectIds.length; offset += 100) {
-          if (requestId !== historicalRequestId) return;
-          const params = new URLSearchParams({
-            objectIds: objectIds.slice(offset, offset + 100).join(','),
-            outFields: 'Name,Year,Color,Type',
-            returnGeometry: 'true',
-            outSR: '4326',
-            f: 'geojson'
+        let cachedFeatures = historicalFeatureCache.get(snapshotYear);
+        if (!cachedFeatures) {
+          const idParams = new URLSearchParams({
+            where: 'Year=' + snapshotYear,
+            returnIdsOnly: 'true',
+            f: 'json'
           });
-          const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString());
-          if (!response.ok) throw new Error('Historical geometry request failed: ' + response.status);
-          const batch = await response.json();
-          if (batch.error) throw new Error(batch.error.message || 'Historical geometry batch returned an error');
-          if (!Array.isArray(batch.features)) throw new Error('GeoJSON response has no feature list');
-          features.push(...batch.features);
+          const idResponse = await fetch(CLIOPATRIA_QUERY + '?' + idParams.toString());
+          if (!idResponse.ok) throw new Error('Historical feature index request failed: ' + idResponse.status);
+          const idData = await idResponse.json();
+          if (idData.error) throw new Error(idData.error.message || 'Historical feature index returned an error');
+          const objectIds = Array.isArray(idData.objectIds) ? idData.objectIds : [];
+          if (!objectIds.length) throw new Error('No historical polygons found for snapshot year ' + snapshotYear);
+
+          // Fetch up to four geometry batches concurrently instead of waiting for each batch sequentially.
+          const batches = [];
+          for (let offset = 0; offset < objectIds.length; offset += 100) {
+            batches.push(objectIds.slice(offset, offset + 100));
+          }
+          const features = [];
+          for (let offset = 0; offset < batches.length; offset += 4) {
+            if (requestId !== historicalRequestId) return;
+            const chunk = await Promise.all(batches.slice(offset, offset + 4).map(async ids => {
+              const params = new URLSearchParams({
+                objectIds: ids.join(','),
+                outFields: 'Name,Year,Color,Type',
+                returnGeometry: 'true',
+                outSR: '4326',
+                f: 'geojson'
+              });
+              const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString());
+              if (!response.ok) throw new Error('Historical geometry request failed: ' + response.status);
+              const batch = await response.json();
+              if (batch.error) throw new Error(batch.error.message || 'Historical geometry batch returned an error');
+              if (!Array.isArray(batch.features)) throw new Error('GeoJSON response has no feature list');
+              return batch.features;
+            }));
+            chunk.forEach(items => features.push(...items));
+          }
+          if (requestId !== historicalRequestId) return;
+          if (!features.length) throw new Error('Historical snapshot contains no polygon geometry');
+          cachedFeatures = features;
+          historicalFeatureCache.set(snapshotYear, cachedFeatures);
+          while (historicalFeatureCache.size > HISTORICAL_CACHE_LIMIT) {
+            historicalFeatureCache.delete(historicalFeatureCache.keys().next().value);
+          }
         }
         if (requestId !== historicalRequestId) return;
-        if (!features.length) throw new Error('Historical snapshot contains no polygon geometry');
-        const geojson = { type: 'FeatureCollection', features };
+        const geojson = { type: 'FeatureCollection', features: cachedFeatures };
         const dataSource = await Cesium.GeoJsonDataSource.load(geojson, {
           clampToGround: true,
           stroke: Cesium.Color.fromCssColorString('#4d5948'),
@@ -1264,6 +1292,7 @@
         viewer.dataSources.add(dataSource);
         const previous = historicalDataSource;
         historicalDataSource = dataSource;
+        activeSnapshotYear = snapshotYear;
         if (previous) viewer.dataSources.remove(previous, true);
         const label = snapshotYear < 0
           ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')
@@ -1297,6 +1326,8 @@
         selectionIndicator: false,
         scene3DOnly: true,
         shouldAnimate: false,
+        requestRenderMode: true,
+        maximumRenderTimeChange: Infinity,
         skyBox: false
       });
 

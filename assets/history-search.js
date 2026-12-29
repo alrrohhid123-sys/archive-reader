@@ -329,6 +329,12 @@
   input.value='';
   results.replaceChildren();
  });
+ window.addEventListener('archive:select-entity',()=>{
+  searchRequest++;
+  currentItems=[];currentEntities={};
+  input.value='';
+  results.replaceChildren();
+ });
  form.addEventListener('submit',event=>{
   event.preventDefault();
   const query=input.value.trim();

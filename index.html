@@ -718,7 +718,7 @@
               <option value="18" data-id="Abad ke-18" data-en="18th century">Abad ke-18</option>
               <option value="19" data-id="Abad ke-19" data-en="19th century">Abad ke-19</option>
               <option value="20" data-id="Abad ke-20" data-en="20th century">Abad ke-20</option>
-              <option value="21" data-id="Abad ke-21" data-en="21th century">Abad ke-21</option>
+              <option value="21" data-id="Abad ke-21" data-en="21st century">Abad ke-21</option>
             </select>
           </div>
           <div id="searchResults" class="search-results" aria-live="polite"></div>
@@ -982,6 +982,7 @@
       if (!selectedMarker) resetLocationPanel();
       else document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
       updateCentury();
+      window.dispatchEvent(new Event('archive:language-change'));
     });
 
     // Search behavior is implemented in assets/history-search.js.

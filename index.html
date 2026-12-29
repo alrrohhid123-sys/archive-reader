@@ -1185,7 +1185,19 @@
           else if (Array.isArray(geometry.points) && geometry.points[0]) point = { lat: geometry.points[0][1], lng: geometry.points[0][0] };
           else if (Array.isArray(geometry.rings) && geometry.rings[0]?.length) {
             const ring = geometry.rings[0];
-            point = { lat: ring.reduce((sum, pair) => sum + pair[1], 0) / ring.length, lng: ring.reduce((sum, pair) => sum + pair[0], 0) / ring.length };
+            let twiceArea = 0, centroidX = 0, centroidY = 0;
+            for (let index = 0; index < ring.length; index++) {
+              const current = ring[index], next = ring[(index + 1) % ring.length];
+              const cross = current[0] * next[1] - next[0] * current[1];
+              twiceArea += cross;
+              centroidX += (current[0] + next[0]) * cross;
+              centroidY += (current[1] + next[1]) * cross;
+            }
+            if (Math.abs(twiceArea) > 1e-12) {
+              point = { lng: centroidX / (3 * twiceArea), lat: centroidY / (3 * twiceArea) };
+            } else {
+              point = { lat: ring.reduce((sum, pair) => sum + pair[1], 0) / ring.length, lng: ring.reduce((sum, pair) => sum + pair[0], 0) / ring.length };
+            }
           }
           if (!point) return null;
           const distanceKm = nearbyDistanceKm(lat, lng, point.lat, point.lng);

@@ -1170,18 +1170,8 @@
       }
       if (modernReferenceLayer) modernReferenceLayer.show = false;
 
-      // Within a century, keep the already-loaded polygon geometry in place.
-      // The source does not provide reliable annual boundary changes, so do not
-      // pretend that moving the year slider yields a new geographic reconstruction.
-      if (activeSnapshotCentury === selectedCentury && historicalDataSource) {
-        const label = activeSnapshotYear < 0
-          ? Math.abs(activeSnapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')
-          : activeSnapshotYear + (currentLanguage === 'id' ? ' M' : ' CE');
-        setHistoricalStatus((currentLanguage === 'id'
-          ? 'TAHUN DIPILIH ' + formatYear(requestedYear) + ' · PETA ABAD INI · SNAPSHOT '
-          : 'SELECTED YEAR ' + formatYear(requestedYear) + ' · SAME CENTURY MAP · SNAPSHOT ') + label + ' · CLIOPATRIA v1.2');
-        return;
-      }
+      // Resolve the closest available historical snapshot for every selected year.
+      // Snapshot years may be sparse, so the status always reports the actual data year.
       setHistoricalStatus(currentLanguage === 'id' ? 'MEMUAT LAPISAN WILAYAH HISTORIS…' : 'LOADING HISTORICAL TERRITORIES…');
       try {
         if (!historicalYearsPromise) {

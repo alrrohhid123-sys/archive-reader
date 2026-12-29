@@ -1361,18 +1361,39 @@
         if (requestId !== historicalRequestId) return;
         dataSource.entities.values.forEach(entity => {
           if (!entity.polygon) return;
-          const rawColor = entity.properties?.Color?.getValue?.();
-          const colorText = typeof rawColor === 'string' ? rawColor.replace(/^0x/i, '#') : '#a88d5d';
-          let fillColor;
-          try { fillColor = Cesium.Color.fromCssColorString(colorText).withAlpha(0.58); }
-          catch (_) { fillColor = Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.58); }
-          entity.polygon.material = fillColor;
-          entity.polygon.outline = true;
-          entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#263328').withAlpha(0.8);
-
-          // Place the polity's historical name near the center of its polygon.
           const rawName = entity.properties?.Name?.getValue?.();
           const historicalName = typeof rawName === 'string' ? rawName.trim() : '';
+          const rawColor = entity.properties?.Color?.getValue?.();
+          let parsedColor = null;
+          if (typeof rawColor === 'string' && rawColor.trim()) {
+            let colorText = rawColor.trim();
+            if (/^[0-9a-f]{6}$/i.test(colorText)) colorText = '#' + colorText;
+            else if (/^0x[0-9a-f]{6}$/i.test(colorText)) colorText = '#' + colorText.slice(2);
+            parsedColor = Cesium.Color.fromCssColorString(colorText);
+          } else if (Array.isArray(rawColor) && rawColor.length >= 3) {
+            const channels = rawColor.slice(0, 3).map(Number);
+            if (channels.every(Number.isFinite)) {
+              const divisor = channels.some(value => value > 1) ? 255 : 1;
+              parsedColor = new Cesium.Color(channels[0] / divisor, channels[1] / divisor, channels[2] / divisor, 1);
+            }
+          }
+          // A few source records may have a blank or non-CSS Color value.
+          // Give those polygons a stable name-based color instead of leaving them unfilled.
+          if (!parsedColor) {
+            const seedText = (historicalName || entity.id || 'historical-polity') + ':' + snapshotYear;
+            let seed = 2166136261;
+            for (let index = 0; index < seedText.length; index++) {
+              seed ^= seedText.charCodeAt(index);
+              seed = Math.imul(seed, 16777619);
+            }
+            const hue = (seed >>> 0) % 360;
+            parsedColor = Cesium.Color.fromHsl(hue / 360, 0.48, 0.60, 1);
+          }
+          entity.polygon.material = parsedColor.withAlpha(0.68);
+          entity.polygon.outline = true;
+          entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#263328').withAlpha(0.9);
+
+          // Place the polity's historical name near the center of its polygon.
           const hierarchy = entity.polygon.hierarchy?.getValue?.(Cesium.JulianDate.now());
           if (historicalName && hierarchy?.positions?.length) {
             const center = Cesium.BoundingSphere.fromPoints(hierarchy.positions).center;

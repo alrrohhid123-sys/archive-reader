@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f3f0e8">
   <title>Archive Reader — Historical Atlas</title>
-  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://cesium.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.125/Build/Cesium/Widgets/widgets.css">
   <style>
     :root {
       --paper: #f3f0e8;
@@ -84,7 +84,11 @@
     }
     .tool-button:hover { background: #eeece3; }
     .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; min-height: 510px; }
-    #map { min-height: 510px; background: #e8e5db; z-index: 1; }
+    #map { height: 510px; min-height: 510px; position: relative; overflow: hidden; background: #dce3e5; z-index: 1; }
+    #map .cesium-viewer, #map .cesium-widget, #map canvas { width: 100%; height: 100%; }
+    #map .cesium-viewer-bottom { left: 8px; right: 8px; }
+    #map .cesium-credit-logoContainer { display: none; }
+    #map .cesium-credit-textContainer { font-size: 9px; }
     .side-panel { border-left: 1px solid var(--line); padding: 24px 22px; display: flex; flex-direction: column; }
     .panel-label { color: var(--gold); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; }
     .panel-title { font: 25px/1.2 var(--serif); margin: 12px 0 9px; }
@@ -114,8 +118,6 @@
     .search-box input { flex: 1; min-width: 0; padding: 12px 2px; border: 0; outline: 0; background: transparent; color: var(--ink); font: 14px var(--serif); }
     .search-box button { border: 0; background: transparent; color: var(--olive-dark); padding: 0 5px; font-size: 10px; letter-spacing: .1em; }
     footer { border-top: 1px solid var(--line); padding: 20px 0 28px; display: flex; justify-content: space-between; color: var(--muted); font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
-    .leaflet-control-attribution { font-size: 9px !important; }
-    .leaflet-container { font-family: var(--sans); }
     @media (max-width: 900px) {
       .shell { padding: 0 22px; }
       nav { gap: 15px; }
@@ -135,7 +137,7 @@
       .atlas-top { align-items: flex-start; flex-direction: column; }
       .map-tools { width: 100%; }
       .map-layout { display: flex; flex-direction: column; }
-      #map { min-height: 390px; }
+      #map { height: 390px; min-height: 390px; }
       .side-panel { min-height: 300px; border-left: 0; border-top: 1px solid var(--line); }
       .timeline { padding: 18px 14px; }
       .timeline-head { align-items: flex-start; flex-direction: column; }
@@ -247,14 +249,9 @@
     </footer>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.125/Build/Cesium/Cesium.js"></script>
   <script>
-    const map = L.map('map', { zoomControl: false, scrollWheelZoom: true }).setView([24, 12], 2);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
-
+    let viewer = null;
     let selectedMarker = null;
     let selectedCentury = 21;
     let currentLanguage = 'id';
@@ -275,7 +272,99 @@
     function updateCentury() {
       selectedCentury = Number(range.value);
       centuryDisplay.textContent = centuryText(selectedCentury);
-      periodValue.textContent = currentLanguage === 'id' ? `Abad ke-${selectedCentury}` : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
+      periodValue.textContent = currentLanguage === 'id'
+        ? `Abad ke-${selectedCentury}`
+        : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
+    }
+
+    function resetLocationPanel() {
+      document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Pilih titik pada peta' : 'Select a point on the map';
+      document.getElementById('locationDescription').textContent = currentLanguage === 'id'
+        ? 'Klik wilayah mana pun pada globe untuk menetapkan lokasi yang ingin Anda telusuri. Data sejarah terverifikasi akan dihubungkan pada tahap integrasi berikutnya.'
+        : 'Click anywhere on the globe to select a location to explore. Verified historical records will be connected in a later integration stage.';
+      document.getElementById('coordinateValue').textContent = '—';
+    }
+
+    if (window.Cesium) {
+      // Esri World Street Map: global street basemap with English-default place labels.
+      const worldImagery = new Cesium.UrlTemplateImageryProvider({
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        credit: 'Sources: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCAN, Esri Japan, METI, Esri China (Hong Kong), NOSTRA, © OpenStreetMap contributors, and the GIS User Community.'
+      });
+
+      viewer = new Cesium.Viewer('map', {
+        imageryProvider: worldImagery,
+        baseLayerPicker: false,
+        geocoder: false,
+        homeButton: false,
+        sceneModePicker: false,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: false,
+        infoBox: false,
+        selectionIndicator: false,
+        scene3DOnly: true,
+        shouldAnimate: true
+      });
+
+      viewer.scene.globe.enableLighting = true;
+      viewer.scene.globe.showGroundAtmosphere = true;
+      viewer.scene.skyAtmosphere.show = true;
+      viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#dce3e5');
+      viewer.scene.screenSpaceCameraController.minimumZoomDistance = 150000;
+      viewer.scene.screenSpaceCameraController.maximumZoomDistance = 30000000;
+      viewer.camera.setView({
+        destination: Cesium.Cartesian3.fromDegrees(12, 24, 18500000),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }
+      });
+
+      const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+      handler.setInputAction((movement) => {
+        const cartesian = viewer.camera.pickEllipsoid(movement.position, viewer.scene.globe.ellipsoid);
+        if (!cartesian) return;
+        const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+        const lat = Cesium.Math.toDegrees(cartographic.latitude);
+        const lng = Cesium.Math.toDegrees(cartographic.longitude);
+
+        if (selectedMarker) viewer.entities.remove(selectedMarker);
+        selectedMarker = viewer.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(lng, lat),
+          point: {
+            pixelSize: 10,
+            color: Cesium.Color.fromCssColorString('#a58b57'),
+            outlineColor: Cesium.Color.WHITE,
+            outlineWidth: 2,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY
+          }
+        });
+
+        document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
+        document.getElementById('locationDescription').textContent = currentLanguage === 'id'
+          ? 'Titik ini telah dipilih. Nama tempat dan catatan sejarah belum dapat ditentukan otomatis karena basis data geografis dan sejarah belum dihubungkan.'
+          : 'This point has been selected. Place names and historical records cannot yet be identified automatically because geographic and historical databases are not connected.';
+        document.getElementById('coordinateValue').textContent = `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+        updateCentury();
+      }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+      document.getElementById('resetMap').addEventListener('click', () => {
+        viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(12, 24, 18500000),
+          orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 },
+          duration: 1.1
+        });
+        if (selectedMarker) {
+          viewer.entities.remove(selectedMarker);
+          selectedMarker = null;
+        }
+        resetLocationPanel();
+      });
+      document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(1200000));
+      document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(1200000));
+      window.addEventListener('resize', () => viewer.resize());
+      setTimeout(() => viewer.resize(), 250);
+    } else {
+      document.getElementById('map').innerHTML = '<div style="padding:24px;color:#444b35;font:14px/1.6 Arial,sans-serif">Globe could not be loaded. Check your internet connection and reload this page.</div>';
     }
 
     range.addEventListener('input', updateCentury);
@@ -288,36 +377,6 @@
       updateCentury();
     });
 
-    map.on('click', (event) => {
-      const lat = event.latlng.lat;
-      const lng = event.latlng.lng;
-      if (selectedMarker) map.removeLayer(selectedMarker);
-      selectedMarker = L.circleMarker([lat, lng], {
-        radius: 7, color: '#faf8f2', weight: 2, fillColor: '#687052', fillOpacity: 1
-      }).addTo(map);
-      document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
-      document.getElementById('locationDescription').textContent = currentLanguage === 'id'
-        ? 'Titik ini telah dipilih. Nama tempat dan catatan sejarah belum dapat ditentukan secara otomatis karena basis data geografis dan sejarah belum dihubungkan.'
-        : 'This point has been selected. Place names and historical records cannot yet be identified automatically because geographic and historical databases are not connected.';
-      document.getElementById('coordinateValue').textContent = `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
-      updateCentury();
-    });
-
-    document.getElementById('resetMap').addEventListener('click', () => {
-      map.setView([24, 12], 2);
-      if (selectedMarker) {
-        map.removeLayer(selectedMarker);
-        selectedMarker = null;
-      }
-      document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Pilih titik pada peta' : 'Select a point on the map';
-      document.getElementById('locationDescription').textContent = currentLanguage === 'id'
-        ? 'Klik wilayah mana pun pada peta untuk menetapkan lokasi yang ingin Anda telusuri. Data sejarah terverifikasi akan dihubungkan pada tahap integrasi berikutnya.'
-        : 'Click anywhere on the map to select a location to explore. Verified historical records will be connected in a later integration stage.';
-      document.getElementById('coordinateValue').textContent = '—';
-    });
-    document.getElementById('zoomIn').addEventListener('click', () => map.zoomIn());
-    document.getElementById('zoomOut').addEventListener('click', () => map.zoomOut());
-
     document.getElementById('languageToggle').addEventListener('click', () => {
       currentLanguage = currentLanguage === 'id' ? 'en' : 'id';
       document.documentElement.lang = currentLanguage;
@@ -327,9 +386,8 @@
       document.getElementById('searchInput').placeholder = currentLanguage === 'id'
         ? 'Cari tokoh, peristiwa, atau peradaban…'
         : 'Search people, events, or civilizations…';
-      document.getElementById('locationTitle').textContent = currentLanguage === 'id'
-        ? (selectedMarker ? 'Lokasi dipilih' : 'Pilih titik pada peta')
-        : (selectedMarker ? 'Selected location' : 'Select a point on the map');
+      if (!selectedMarker) resetLocationPanel();
+      else document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
       updateCentury();
     });
 
@@ -344,7 +402,6 @@
 
     document.getElementById('year').textContent = new Date().getFullYear();
     updateCentury();
-    setTimeout(() => map.invalidateSize(), 250);
   </script>
 </body>
 </html>

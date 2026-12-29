@@ -624,3 +624,33 @@ body.globe-focus-mode{
   }
   .globe-focus-mode .atlas-page .map-tools{order:2!important;margin-left:auto!important}
 }
+
+
+/* Focus mode: align the heading, timeline controls, and map tools on one row. */
+@media (min-width:761px){
+  .globe-focus-mode .atlas-page .atlas-top{
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:clamp(10px,1.4vw,22px)!important;
+  }
+  .globe-focus-mode .atlas-page .atlas-top>div:first-child{
+    flex:0 0 auto!important;
+    min-width:max-content!important;
+    align-self:center!important;
+  }
+  .globe-focus-mode .atlas-page .timeline{
+    flex:1 1 0!important;
+    width:auto!important;
+    min-width:250px!important;
+    max-width:760px!important;
+    align-self:center!important;
+    margin:0 auto!important;
+  }
+  .globe-focus-mode .atlas-page .map-tools{
+    flex:0 0 auto!important;
+    align-self:center!important;
+    margin-left:0!important;
+  }
+}

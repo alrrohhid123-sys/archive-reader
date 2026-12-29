@@ -16,7 +16,7 @@ An interactive, bilingual historical atlas and reading workspace by Archive Figu
 
 ## Data sources
 
-### Map-connected sources
+### Map adapters implemented (live verification pending)
 
 | Source | Use | Notes |
 |---|---|---|

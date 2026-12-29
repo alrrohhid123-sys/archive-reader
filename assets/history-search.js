@@ -23,7 +23,7 @@
  }
  function entityYears(entity){
   const claims=entity?.claims||{};
-  const years=['P571','P569','P580','P585'].flatMap(property=>
+  const years=['P571','P569','P580','P585','P582'].flatMap(property=>
    (claims[property]||[]).map(statement=>{
     const time=statement?.mainsnak?.datavalue?.value?.time;
     const match=time?.match(/([+-])(\d+)-/);
@@ -48,9 +48,23 @@
  function matchesFilter(entity){
   const selected=centuryFilter.value;
   if(selected==='all')return true;
-  const years=entityYears(entity);
-  if(selected==='bce')return years.some(value=>value<=0);
-  return years.some(value=>value>=1&&Math.floor((value-1)/100)+1===Number(selected));
+  const claims=entity?.claims||{};
+  const yearOf=statement=>{
+   const time=statement?.mainsnak?.datavalue?.value?.time;
+   const match=typeof time==='string'?time.match(/([+-])(\\d+)-/):null;
+   if(!match)return null;
+   const value=Number(match[1]+match[2]);
+   return Number.isFinite(value)?value:null;
+  };
+  const values=property=>(claims[property]||[]).map(yearOf).filter(value=>value!==null);
+  let start,end;
+  if(selected==='bce'){start=-Infinity;end=0;}
+  else {const century=Number(selected);start=(century-1)*100+1;end=century*100;}
+  const starts=values('P580'),ends=values('P582');
+  if(starts.length&&ends.length&&starts.some(a=>ends.some(b=>a<=end&&b>=start)))return true;
+  return ['P571','P569','P580','P585','P582'].some(property=>
+   values(property).some(year=>year>=start&&year<=end)
+  );
  }
  function render(item,entity,l){
   const w=words[l],claims=entity?.claims||{};
@@ -144,10 +158,11 @@
    state(currentItems.length?w.filteredEmpty:w.empty);
    return;
   }
+  const visible=filtered.slice(0,20);
   const label=document.createElement('div');label.className='search-state';
-  label.textContent=filtered.length+' '+w.count+' · Wikidata';
+  label.textContent=visible.length+' '+(l==='id'?'ditampilkan dari ':'shown of ')+filtered.length+' '+w.count+' · Wikidata';
   results.appendChild(label);
-  filtered.forEach(item=>results.appendChild(render(item,currentEntities[item.id],l)));
+  visible.forEach(item=>results.appendChild(render(item,currentEntities[item.id],l)));
  }
  async function search(q){
   const request=++searchRequest;
@@ -155,7 +170,7 @@
   currentItems=[];currentEntities={};
   try{
    const u=new URL('https://www.wikidata.org/w/api.php');
-   u.search=new URLSearchParams({action:'wbsearchentities',search:q,language:l,uselang:l,type:'item',limit:'8',format:'json',origin:'*'});
+   u.search=new URLSearchParams({action:'wbsearchentities',search:q,language:l,uselang:l,type:'item',limit:'50',format:'json',origin:'*'});
    const sr=await fetch(u);if(!sr.ok)throw Error('Search request failed');
    const data=await sr.json();
    if(request!==searchRequest)return;

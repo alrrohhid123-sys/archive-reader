@@ -94,6 +94,7 @@
     .globe-caption strong { display:block; margin-bottom:5px; font:17px Georgia,serif; letter-spacing:.06em; font-weight:400; }
     .map-status { position:absolute; z-index:6; top:16px; right:16px; max-width:min(58%, 360px); padding:8px 10px; border:1px solid rgba(255,255,255,.28); background:rgba(15,24,28,.82); color:#fff; font:11px/1.45 Arial,sans-serif; letter-spacing:.02em; }
     .map-status[hidden] { display:none; }
+    .historical-status { top: auto; right: 16px; bottom: 48px; max-width: min(70%, 420px); font-size: 10px; }
     .globe-scale { position:absolute; z-index:5; right:17px; bottom:20px; pointer-events:none; color:rgba(255,255,255,.76); text-shadow:0 1px 5px #000; font-size:9px; letter-spacing:.12em; text-transform:uppercase; text-align:right; }
     .globe-scale:before { content:''; display:block; width:42px; height:1px; background:rgba(255,255,255,.72); margin:0 0 7px auto; }
     .side-panel { border-left: 1px solid var(--line); padding: 24px 22px; display: flex; flex-direction: column; }
@@ -104,6 +105,14 @@
     .detail-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e9e5db; font-size: 11px; }
     .detail-row span:first-child { color: var(--muted); }
     .detail-row span:last-child { text-align: right; }
+    .nearby-history { margin: 18px 0 16px; }
+    .nearby-heading { color: var(--gold); font-size: 9px; letter-spacing: .15em; margin-bottom: 10px; }
+    .nearby-list { display: grid; gap: 9px; }
+    .nearby-item { padding: 10px 0; border-bottom: 1px solid #e9e5db; }
+    .nearby-item a { color: var(--ink); font: 14px/1.35 var(--serif); text-decoration: none; }
+    .nearby-item a:hover { color: var(--olive-dark); }
+    .nearby-item p, .nearby-empty { color: var(--muted); font-size: 10px; line-height: 1.5; margin: 4px 0 0; }
+    .nearby-date { color: var(--gold); font-size: 9px; margin-top: 5px; }
     .status-note { margin-top: auto; padding: 12px; background: #f0eee6; color: #68695f; font-size: 10px; line-height: 1.6; }
     .timeline { padding: 21px 20px 18px; border-top: 1px solid var(--line); }
     .timeline-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 15px; }
@@ -653,6 +662,7 @@
           <div id="map" aria-label="Interactive three-dimensional globe">
             <div class="globe-caption"><strong>EARTH</strong><span>GLOBAL GEOGRAPHIC VIEW</span></div>
             <div class="map-status" id="mapStatus" role="status" aria-live="polite" hidden></div>
+            <div class="map-status historical-status" id="historicalStatus" role="status" aria-live="polite">HISTORICAL LAYER · LOADING</div>
             <div class="globe-scale">3D INTERACTIVE GLOBE</div>
           </div>
           <aside class="side-panel" aria-live="polite">
@@ -662,7 +672,8 @@
             <div class="panel-rule"></div>
             <div class="detail-row"><span data-id="Periode" data-en="Period">Periode</span><span id="periodValue">Abad ke-21</span></div>
             <div class="detail-row"><span data-id="Koordinat" data-en="Coordinates">Koordinat</span><span id="coordinateValue">—</span></div>
-            <div class="detail-row"><span data-id="Catatan" data-en="Records">Catatan</span><span data-id="Belum terhubung" data-en="Not connected">Belum terhubung</span></div>
+            <div class="detail-row"><span data-id="Catatan" data-en="Records">Catatan</span><span id="nearbyCount">—</span></div>
+            <section class="nearby-history" aria-live="polite"><div class="nearby-heading" data-id="CATATAN SEJARAH DI SEKITAR" data-en="HISTORICAL RECORDS NEARBY">CATATAN SEJARAH DI SEKITAR</div><div id="nearbyHistory" class="nearby-list"><p class="nearby-empty" data-id="Klik globe untuk menelusuri catatan sejarah di sekitar titik." data-en="Click the globe to explore historical records near the selected point.">Klik globe untuk menelusuri catatan sejarah di sekitar titik.</p></div></section>
             <div class="status-note" data-id="STATUS DATA — Peta dasar aktif. Lapisan batas wilayah historis dan arsip peristiwa belum diintegrasikan. Tampilan ini tidak mengklaim batas politik masa lalu." data-en="DATA STATUS — Base map is active. Historical boundary layers and event archives are not yet connected. This view does not claim to show past political borders.">STATUS DATA — Peta dasar aktif. Lapisan batas wilayah historis dan arsip peristiwa belum diintegrasikan. Tampilan ini tidak mengklaim batas politik masa lalu.</div>
           </aside>
         </div>
@@ -675,11 +686,11 @@
             </div>
             <div class="timeline-controls">
               <button id="previousCentury" type="button" aria-label="Previous century">‹</button>
-              <input id="centuryRange" type="range" min="1" max="21" value="21" step="1" aria-label="Select century">
+              <input id="centuryRange" type="range" min="0" max="21" value="21" step="1" aria-label="Select century">
               <button id="nextCentury" type="button" aria-label="Next century">›</button>
             </div>
           </div>
-          <div class="century-labels"><span>ABAD 1</span><span>ABAD 5</span><span>ABAD 10</span><span>ABAD 15</span><span>ABAD 21</span></div>
+          <div class="century-labels"><span>SM</span><span>ABAD 1</span><span>ABAD 5</span><span>ABAD 10</span><span>ABAD 15</span><span>ABAD 21</span></div>
           <div class="timeline-caption" data-id="Pilih abad untuk mengubah periode penelusuran. Ketersediaan data historis akan ditampilkan setelah sumber data diintegrasikan." data-en="Choose a century to change the research period. Historical data availability will be shown once source datasets are integrated.">Pilih abad untuk mengubah periode penelusuran. Ketersediaan data historis akan ditampilkan setelah sumber data diintegrasikan.</div>
         </div>
       </section>
@@ -750,6 +761,7 @@
     const periodValue = document.getElementById('periodValue');
 
     function centuryText(n) {
+      if (n === 0) return currentLanguage === 'id' ? 'SEBELUM MASEHI' : 'BEFORE COMMON ERA';
       if (n === 21) return currentLanguage === 'id' ? 'ABAD KE-21 · 2001–SEKARANG' : '21ST CENTURY · 2001–PRESENT';
       const start = (n - 1) * 100 + 1;
       const end = n * 100;
@@ -761,9 +773,11 @@
     function updateCentury() {
       selectedCentury = Number(range.value);
       centuryDisplay.textContent = centuryText(selectedCentury);
-      periodValue.textContent = currentLanguage === 'id'
-        ? `Abad ke-${selectedCentury}`
-        : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
+      periodValue.textContent = selectedCentury === 0
+        ? (currentLanguage === 'id' ? 'Sebelum Masehi' : 'Before Common Era')
+        : currentLanguage === 'id'
+          ? `Abad ke-${selectedCentury}`
+          : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
     }
 
     function resetLocationPanel() {
@@ -780,6 +794,107 @@
       const status = document.getElementById('mapStatus');
       status.textContent = message;
       status.hidden = !message;
+    }
+
+    const CLIoPATRIA_QUERY = 'https://services2.arcgis.com/wx8u046p68e0iGuj/arcgis/rest/services/Aligned_Cliopatria_v1_2_WGS84/FeatureServer/0/query';
+    let historicalYearsPromise = null;
+    let historicalDataSource = null;
+    let historicalRequestId = 0;
+    let historicalTimer = null;
+
+    function historicalTargetYear(century) {
+      if (century === 0) return -1;
+      if (century === 21) return new Date().getFullYear();
+      return (century - 1) * 100 + 50;
+    }
+
+    function setHistoricalStatus(message) {
+      const status = document.getElementById('historicalStatus');
+      if (status) status.textContent = message;
+    }
+
+    function scheduleHistoricalSnapshot(year) {
+      if (!Number.isFinite(year)) return;
+      window.clearTimeout(historicalTimer);
+      historicalTimer = window.setTimeout(() => loadHistoricalSnapshot(year), 450);
+    }
+
+    async function loadHistoricalSnapshot(requestedYear) {
+      if (!viewer || viewer.isDestroyed()) return;
+      const requestId = ++historicalRequestId;
+      setHistoricalStatus(currentLanguage === 'id' ? 'MEMUAT LAPISAN WILAYAH HISTORIS…' : 'LOADING HISTORICAL TERRITORIES…');
+      try {
+        if (!historicalYearsPromise) {
+          const params = new URLSearchParams({
+            where: '1=1', outFields: 'Year', returnGeometry: 'false',
+            returnDistinctValues: 'true', orderByFields: 'Year', f: 'json'
+          });
+          historicalYearsPromise = fetch(CLIOPATRIA_QUERY + '?' + params.toString())
+            .then(response => {
+              if (!response.ok) throw new Error('Snapshot index request failed: ' + response.status);
+              return response.json();
+            })
+            .then(data => {
+              if (!Array.isArray(data.features)) throw new Error('Snapshot index has no feature list');
+              return data.features.map(feature => Number(feature.attributes?.Year)).filter(Number.isFinite);
+            })
+            .catch(error => {
+              historicalYearsPromise = null;
+              throw error;
+            });
+        }
+        const years = await historicalYearsPromise;
+        if (requestId !== historicalRequestId) return;
+        if (!years.length) throw new Error('No historical snapshots available');
+        const snapshotYear = years.reduce((best, year) =>
+          Math.abs(year - requestedYear) < Math.abs(best - requestedYear) ? year : best, years[0]);
+
+        const params = new URLSearchParams({
+          where: 'Year=' + snapshotYear,
+          outFields: 'Name,Year,Color,Type',
+          returnGeometry: 'true',
+          outSR: '4326',
+          f: 'geojson',
+          resultRecordCount: '1000'
+        });
+        const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString());
+        if (!response.ok) throw new Error('Historical geometry request failed: ' + response.status);
+        const geojson = await response.json();
+        if (requestId !== historicalRequestId) return;
+        if (!Array.isArray(geojson.features)) throw new Error('GeoJSON response has no features');
+        const dataSource = await Cesium.GeoJsonDataSource.load(geojson, {
+          clampToGround: true,
+          stroke: Cesium.Color.fromCssColorString('#4d5948'),
+          strokeWidth: 1,
+          fill: Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.22)
+        });
+        if (requestId !== historicalRequestId) return;
+        dataSource.entities.values.forEach(entity => {
+          if (!entity.polygon) return;
+          const rawColor = entity.properties?.Color?.getValue?.();
+          const colorText = typeof rawColor === 'string' ? rawColor.replace(/^0x/i, '#') : '#a88d5d';
+          let fillColor;
+          try { fillColor = Cesium.Color.fromCssColorString(colorText).withAlpha(0.24); }
+          catch (_) { fillColor = Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.24); }
+          entity.polygon.material = fillColor;
+          entity.polygon.outline = true;
+          entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#263328').withAlpha(0.8);
+        });
+        viewer.dataSources.add(dataSource);
+        const previous = historicalDataSource;
+        historicalDataSource = dataSource;
+        if (previous) viewer.dataSources.remove(previous, true);
+        const label = snapshotYear < 0
+          ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')
+          : snapshotYear + (currentLanguage === 'id' ? ' M' : ' CE');
+        setHistoricalStatus((currentLanguage === 'id' ? 'REKONSTRUKSI INDIKATIF · SNAPSHOT ' : 'INDICATIVE RECONSTRUCTION · SNAPSHOT ') + label + ' · CLIopATRIA v1.2');
+      } catch (error) {
+        if (requestId !== historicalRequestId) return;
+        console.error('Historical territory layer failed:', error);
+        setHistoricalStatus(currentLanguage === 'id'
+          ? 'LAPISAN HISTORIS GAGAL DIMUAT · PETA DASAR TETAP AKTIF'
+          : 'HISTORICAL LAYER UNAVAILABLE · BASE MAP REMAINS ACTIVE');
+      }
     }
 
     async function initializeGlobe() {
@@ -820,6 +935,7 @@
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }
       };
       viewer.camera.setView(initialView);
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
 
       let fallbackAdded = false;
       let satelliteLayer = null;
@@ -878,6 +994,69 @@
         setMapStatus('Citra dasar tersedia, tetapi lapisan nama tempat dan batas wilayah gagal dimuat.');
       }
 
+      let locationRequest = 0;
+      async function loadNearbyHistory(lat, lng) {
+        const requestId = ++locationRequest;
+        const list = document.getElementById('nearbyHistory');
+        const count = document.getElementById('nearbyCount');
+        list.replaceChildren();
+        const loading = document.createElement('p');
+        loading.className = 'nearby-empty';
+        loading.textContent = currentLanguage === 'id' ? 'Menelusuri arsip di sekitar titik…' : 'Searching nearby records…';
+        list.appendChild(loading);
+        count.textContent = '…';
+        try {
+          const reverseUrl = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&zoom=10&accept-language=' + (currentLanguage === 'id' ? 'id' : 'en');
+          const placeResponse = await fetch(reverseUrl);
+          if (!placeResponse.ok) throw new Error('Place lookup unavailable');
+          const place = await placeResponse.json();
+          if (requestId !== locationRequest) return;
+          if (place.display_name) {
+            document.getElementById('locationTitle').textContent = place.name || place.display_name.split(',')[0];
+            document.getElementById('locationDescription').textContent = place.display_name;
+          }
+          const point = 'Point(' + lng + ' ' + lat + ')';
+          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" . } ?item (wdt:P571|wdt:P580|wdt:P585|wdt:P569) ?date . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY DESC(?sitelinks) LIMIT 8';
+          const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
+          const response = await fetch(endpoint, { headers: { 'Accept': 'application/sparql-results+json' } });
+          if (!response.ok) throw new Error('Historical lookup unavailable');
+          const data = await response.json();
+          if (requestId !== locationRequest) return;
+          const rows = data.results?.bindings || [];
+          list.replaceChildren();
+          count.textContent = String(rows.length);
+          if (!rows.length) {
+            const empty = document.createElement('p');
+            empty.className = 'nearby-empty';
+            empty.textContent = currentLanguage === 'id' ? 'Belum ditemukan catatan bertanggal dalam radius 10 km.' : 'No dated records found within 10 km.';
+            list.appendChild(empty);
+            return;
+          }
+          rows.forEach(row => {
+            const item = document.createElement('article');
+            item.className = 'nearby-item';
+            const link = document.createElement('a');
+            link.href = row.item.value; link.target = '_blank'; link.rel = 'noopener noreferrer';
+            link.textContent = row.itemLabel?.value || row.item.value.split('/').pop();
+            item.appendChild(link);
+            if (row.itemDescription?.value) { const p = document.createElement('p'); p.textContent = row.itemDescription.value; item.appendChild(p); }
+            if (row.date?.value) {
+              const date = document.createElement('div'); date.className = 'nearby-date';
+              const match = row.date.value.match(/([+-]?\d+)-/);
+              date.textContent = match ? (Number(match[1]) <= 0 ? (Math.abs(Number(match[1])) + 1) + (currentLanguage === 'id' ? ' SM' : ' BCE') : match[1] + (currentLanguage === 'id' ? ' M' : ' CE')) : row.date.value;
+              item.appendChild(date);
+            }
+            list.appendChild(item);
+          });
+        } catch (error) {
+          if (requestId !== locationRequest) return;
+          console.error('Nearby historical lookup failed:', error);
+          count.textContent = '—'; list.replaceChildren();
+          const note = document.createElement('p'); note.className = 'nearby-empty';
+          note.textContent = currentLanguage === 'id' ? 'Data lokasi atau arsip sekitar gagal dimuat. Coba lagi beberapa saat.' : 'Nearby place or archive data could not be loaded. Please try again shortly.';
+          list.appendChild(note);
+        }
+      }
       const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
       handler.setInputAction((movement) => {
         const cartesian = viewer.camera.pickEllipsoid(movement.position, viewer.scene.globe.ellipsoid);
@@ -886,24 +1065,12 @@
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
         const lng = Cesium.Math.toDegrees(cartographic.longitude);
         if (selectedMarker) viewer.entities.remove(selectedMarker);
-        selectedMarker = viewer.entities.add({
-          position: Cesium.Cartesian3.fromDegrees(lng, lat),
-          point: {
-            pixelSize: 10,
-            color: Cesium.Color.fromCssColorString('#a58b57'),
-            outlineColor: Cesium.Color.WHITE,
-            outlineWidth: 2,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY
-          }
-        });
-        document.getElementById('locationTitle').textContent =
-          currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
-        document.getElementById('locationDescription').textContent =
-          currentLanguage === 'id'
-            ? 'Koordinat berhasil dipilih. Nama tempat dan arsip sejarah belum tersedia karena layanan geocoding dan basis data sejarah belum diintegrasikan.'
-            : 'Coordinates selected. Place names and historical records are not yet available because geocoding and historical datasets have not been integrated.';
-        document.getElementById('coordinateValue').textContent = `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
-        updateCentury();
+        selectedMarker = viewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(lng, lat), point: { pixelSize: 10, color: Cesium.Color.fromCssColorString('#a58b57'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+        document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Memuat lokasi…' : 'Loading location…';
+        document.getElementById('locationDescription').textContent = currentLanguage === 'id' ? 'Mengidentifikasi tempat dan menelusuri catatan sejarah di sekitarnya.' : 'Identifying the place and searching nearby historical records.';
+        document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
+        document.getElementById('periodValue').textContent = currentLanguage === 'id' ? 'Belum ditentukan' : 'Not determined';
+        loadNearbyHistory(lat, lng);
       }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
       document.getElementById('resetMap').addEventListener('click', () => {
@@ -912,7 +1079,11 @@
           viewer.entities.remove(selectedMarker);
           selectedMarker = null;
         }
+        locationRequest++;
+        document.getElementById("nearbyCount").textContent = "—";
+        document.getElementById("nearbyHistory").innerHTML = '<p class="nearby-empty">' + (currentLanguage === 'id' ? 'Klik globe untuk menelusuri catatan sejarah di sekitar titik.' : 'Click the globe to explore historical records near the selected point.') + '</p>';
         resetLocationPanel();
+        scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
       });
       document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));
       document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
@@ -936,25 +1107,30 @@
     function applyTimelineFilter() {
       const filter = document.getElementById('centuryFilter');
       if (!filter) return;
-      filter.value = String(range.value);
+      filter.value = range.value === '0' ? 'bce' : String(range.value);
       filter.dispatchEvent(new Event('change'));
     }
 
     // Keep the CE century selector and timeline slider in sync.
     document.getElementById('centuryFilter')?.addEventListener('change', (event) => {
       const selected = event.currentTarget.value;
-      if (/^\d+$/.test(selected)) {
+      if (selected === 'bce') {
+        range.value = '0';
+        updateCentury();
+      } else if (/^\d+$/.test(selected)) {
         range.value = selected;
         updateCentury();
       }
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
     });
 
     range.addEventListener('input', () => {
       updateCentury();
       applyTimelineFilter();
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
     });
     document.getElementById('previousCentury').addEventListener('click', () => {
-      range.value = Math.max(1, Number(range.value) - 1);
+      range.value = Math.max(0, Number(range.value) - 1);
       updateCentury();
       applyTimelineFilter();
     });
@@ -992,6 +1168,43 @@
       else document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
       updateCentury();
       window.dispatchEvent(new Event('archive:language-change'));
+    });
+
+    // A selected search result controls the atlas location and historical period.
+    window.addEventListener('archive:select-entity', (event) => {
+      const { lat, lng, title, year } = event.detail || {};
+      const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng);
+      const hasYear = Number.isFinite(year);
+
+      document.getElementById('locationTitle').textContent = title || (currentLanguage === 'id' ? 'Entri dipilih' : 'Selected entry');
+      document.getElementById('locationDescription').textContent = hasCoordinates
+        ? (currentLanguage === 'id'
+          ? 'Lokasi berasal dari koordinat Wikidata. Periksa rujukan sebelum menggunakannya sebagai fakta sejarah.'
+          : 'Location comes from Wikidata coordinates. Check references before treating it as historical fact.')
+        : (currentLanguage === 'id'
+          ? 'Koordinat lokasi tidak tercatat pada entri ini; posisi globe tidak diubah.'
+          : 'This entry has no recorded coordinates; the globe position is unchanged.');
+      document.getElementById('coordinateValue').textContent = hasCoordinates
+        ? lat.toFixed(3) + ', ' + lng.toFixed(3)
+        : (currentLanguage === 'id' ? 'Tidak tersedia' : 'Unavailable');
+
+      if (hasCoordinates && viewer) {
+        if (selectedMarker) viewer.entities.remove(selectedMarker);
+        selectedMarker = viewer.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(lng, lat),
+          point: { pixelSize: 11, color: Cesium.Color.fromCssColorString('#a88d5d'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+        });
+        viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, 1800000), duration: 1.4 });
+      }
+
+      if (hasYear) {
+        const selectedPeriod = year <= 0 ? 'bce' : String(Math.floor((year - 1) / 100) + 1);
+        document.getElementById('centuryFilter').value = selectedPeriod;
+        range.value = year <= 0 ? '0' : selectedPeriod;
+        updateCentury();
+        document.getElementById('centuryFilter').dispatchEvent(new Event('change'));
+        scheduleHistoricalSnapshot(year);
+      }
     });
 
     // Search behavior is implemented in assets/history-search.js.

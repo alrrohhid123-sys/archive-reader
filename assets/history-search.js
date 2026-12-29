@@ -32,6 +32,16 @@
   ).filter(value=>value!==null&&Number.isFinite(value));
   return [...new Set(years)].sort((a,b)=>a-b);
  }
+ function primaryYear(entity){
+  const claims=entity?.claims||{};
+  for(const property of ['P585','P580','P571','P569']){
+   const statement=(claims[property]||[]).find(entry=>entry?.mainsnak?.datavalue?.value?.time);
+   const time=statement?.mainsnak?.datavalue?.value?.time;
+   const match=time?.match(/([+-])(\d+)-/);
+   if(match){const year=Number(match[1]+match[2]);if(Number.isFinite(year))return year;}
+  }
+  return null;
+ }
  function formatYear(value,l){
   return value<=0?Math.abs(value)+1+(l==='id'?' SM':' BCE'):value+(l==='id'?' M':' CE');
  }
@@ -112,15 +122,18 @@
   const article=entity?.sitelinks?.idwiki||entity?.sitelinks?.enwiki;
   if(article?.url){const a=document.createElement('a');a.href=article.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=w.article;links.appendChild(a);}
   card.appendChild(links);
-  if(coords){
-   const btn=document.createElement('button');btn.type='button';btn.className='tool-button';btn.style.marginTop='12px';
-   btn.textContent=l==='id'?'Tampilkan pada globe →':'Show on globe →';
-   btn.addEventListener('click',()=>{
-    window.dispatchEvent(new CustomEvent('archive:focus-coordinate',{detail:{lat:coords.lat,lng:coords.lng,title:item.label||item.id}}));
-    document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
-   });
-   card.appendChild(btn);
-  }
+  const btn=document.createElement('button');btn.type='button';btn.className='tool-button';btn.style.marginTop='12px';
+  btn.textContent=l==='id'?'Telusuri pada atlas →':'Explore in atlas →';
+  btn.addEventListener('click',()=>{
+   window.dispatchEvent(new CustomEvent('archive:select-entity',{detail:{
+    title:item.label||item.id,
+    lat:coords?.lat??null,
+    lng:coords?.lng??null,
+    year:primaryYear(entity)
+   }}));
+   document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  card.appendChild(btn);
   return card;
  }
  function renderResults(){

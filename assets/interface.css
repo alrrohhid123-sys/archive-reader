@@ -440,3 +440,105 @@ body.globe-focus-mode{
 
 /* Keep the compact control dock visible in immersive mode as well. */
 .globe-focus-mode .atlas-page .timeline{display:grid!important}
+
+
+/* Restore the original inline timeline position outside focus mode. */
+.atlas-page .timeline{
+  position:relative!important;
+  z-index:auto!important;
+  left:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  width:auto!important;
+  display:block!important;
+  grid-template-columns:none!important;
+  align-items:stretch!important;
+  gap:0!important;
+  margin:0!important;
+  padding:20px 22px 18px!important;
+  border:0!important;
+  border-top:1px solid var(--ar-line)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:var(--ar-ink)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.atlas-page .timeline-head{display:flex!important;align-items:center!important;justify-content:space-between!important;margin-bottom:14px!important}
+.atlas-page .timeline-head>div:first-child{display:block!important}
+.atlas-page .timeline-title{font:17px Georgia,serif!important;color:var(--ar-ink)!important}
+.atlas-page .selected-century{font:10px Inter,Arial,sans-serif!important;color:var(--ar-muted)!important}
+.atlas-page .timeline-controls{display:flex!important;grid-column:auto!important;grid-row:auto!important;gap:9px!important}
+.atlas-page .timeline-controls button,
+.atlas-page .year-controls button{
+  flex:0 0 30px!important;width:30px!important;height:30px!important;
+  border:1px solid var(--ar-line)!important;border-radius:2px!important;
+  background:rgba(255,255,255,.5)!important;color:var(--ar-ink)!important;
+}
+.atlas-page .timeline-controls input,
+.atlas-page .year-controls input{accent-color:var(--ar-olive)!important}
+.atlas-page .century-labels,
+.atlas-page .timeline-caption{display:flex!important}
+.atlas-page .year-timeline{
+  display:block!important;margin-top:14px!important;padding:12px 13px 9px!important;
+  border:1px solid var(--ar-line)!important;background:rgba(255,255,255,.3)!important;
+}
+.atlas-page .year-timeline-head{display:flex!important;align-items:center!important;justify-content:space-between!important}
+.atlas-page .year-timeline-head label{color:var(--ar-muted)!important;font:9px Inter,Arial,sans-serif!important}
+.atlas-page .year-timeline-head output{color:var(--ar-ink)!important;font:17px Georgia,serif!important}
+.atlas-page .year-controls{display:flex!important;grid-column:auto!important;grid-row:auto!important;gap:10px!important;margin-top:7px!important}
+.atlas-page .year-range-labels{display:flex!important}
+.atlas-page #focusGlobe{
+  grid-column:auto!important;grid-row:auto!important;
+  padding:9px 12px!important;border-radius:2px!important;
+  background:rgba(255,255,255,.42)!important;color:var(--ar-olive)!important;
+  font-size:9px!important;letter-spacing:.08em!important;
+}
+
+/* In focus mode, move the full timeline into the top toolbar beside Exit Focus. */
+.globe-focus-mode .atlas-page .atlas-top{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+  justify-content:space-between!important;gap:10px 18px!important;
+}
+.globe-focus-mode .atlas-page .map-tools{margin-left:auto!important;flex:0 0 auto!important}
+.globe-focus-mode .atlas-page .timeline{
+  position:relative!important;inset:auto!important;left:auto!important;bottom:auto!important;
+  transform:none!important;width:100%!important;flex:1 0 100%!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  gap:8px 18px!important;margin:0!important;padding:8px 0 0!important;
+  border:0!important;border-top:1px solid rgba(255,255,255,.16)!important;
+  background:transparent!important;color:#fff!important;box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.globe-focus-mode .atlas-page .timeline-head{display:none!important}
+.globe-focus-mode .atlas-page .timeline-controls{grid-column:1!important;grid-row:1!important}
+.globe-focus-mode .atlas-page .year-timeline{
+  grid-column:2!important;grid-row:1!important;display:grid!important;
+  grid-template-columns:auto minmax(80px,1fr)!important;gap:4px 10px!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+}
+.globe-focus-mode .atlas-page .year-timeline-head{display:contents!important}
+.globe-focus-mode .atlas-page .year-timeline-head label,
+.globe-focus-mode .atlas-page .year-timeline-head output{color:rgba(255,255,255,.78)!important;font:9px Inter,Arial,sans-serif!important}
+.globe-focus-mode .atlas-page .year-timeline-head output{grid-column:2!important;text-align:right!important;color:#fff!important}
+.globe-focus-mode .atlas-page .year-controls{grid-column:1/-1!important;grid-row:2!important;margin-top:2px!important}
+.globe-focus-mode .atlas-page .century-labels,
+.globe-focus-mode .atlas-page .year-range-labels,
+.globe-focus-mode .atlas-page .timeline-caption{display:none!important}
+.globe-focus-mode .atlas-page .timeline-controls button,
+.globe-focus-mode .atlas-page .year-controls button{
+  border-color:rgba(255,255,255,.26)!important;background:rgba(255,255,255,.08)!important;color:#fff!important;
+}
+.globe-focus-mode .atlas-page .timeline input[type=range]{accent-color:#d1bd91!important}
+@media(max-width:760px){
+  .atlas-page .timeline{padding:18px 14px!important}
+  .atlas-page .timeline-head{align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
+  .atlas-page .timeline-controls input{flex:1!important;min-width:0!important}
+  .globe-focus-mode .atlas-page .atlas-top{align-items:flex-start!important;padding:9px!important;gap:8px!important}
+  .globe-focus-mode .atlas-page .atlas-top>div:first-child{flex:1 1 100%!important}
+  .globe-focus-mode .atlas-page .map-tools{margin-left:0!important;order:2!important}
+  .globe-focus-mode .atlas-page .timeline{order:3!important;grid-template-columns:1fr!important;gap:9px!important}
+  .globe-focus-mode .atlas-page .timeline-controls,
+  .globe-focus-mode .atlas-page .year-timeline{grid-column:1!important;grid-row:auto!important}
+  .globe-focus-mode .atlas-page .year-timeline{grid-template-columns:auto minmax(0,1fr)!important}
+}

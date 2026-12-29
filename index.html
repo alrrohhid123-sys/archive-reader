@@ -1109,7 +1109,7 @@
             link.href = row.item.value; link.target = '_blank'; link.rel = 'noopener noreferrer';
             link.textContent = row.label?.value || row.item.value.split('/').pop();
             item.appendChild(link);
-            if (row.description?.value && !/^(bangunan|building|structure|gedung)\\s+(di|in)\\s+/i.test(row.description.value.trim())) { const p = document.createElement('p'); p.textContent = row.description.value; item.appendChild(p); }
+            if (row.description?.value && !/^(bangunan|building|structure|gedung)\s+(di|in)\s+/i.test(row.description.value.trim())) { const p = document.createElement('p'); p.textContent = row.description.value; item.appendChild(p); }
             if (row.designationName?.value) {
               const designation = document.createElement('div');
               designation.className = 'nearby-date';

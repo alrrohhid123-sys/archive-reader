@@ -40,5 +40,6 @@
    items.forEach(item=>results.appendChild(render(item,detail.entities?.[item.id],l)));
   }catch(e){console.error('Archive Reader search:',e);state(w.error);}
  }
+ input.addEventListener('input',()=>{if(!input.value.trim())results.replaceChildren();});
  form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q.length<2){state(lang()==='id'?'Masukkan minimal 2 karakter.':'Enter at least 2 characters.');return;}search(q);});
 })();

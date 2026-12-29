@@ -718,7 +718,7 @@
             <div class="detail-row"><span data-id="Periode" data-en="Period">Periode</span><span id="periodValue">Abad ke-21</span></div>
             <div class="detail-row"><span data-id="Koordinat" data-en="Coordinates">Koordinat</span><span id="coordinateValue">—</span></div>
             <div class="detail-row"><span data-id="Catatan" data-en="Records">Catatan</span><span id="nearbyCount">—</span></div>
-            <section class="nearby-history" aria-live="polite"><div class="nearby-heading" data-id="CATATAN SEJARAH DI SEKITAR" data-en="HISTORICAL RECORDS NEARBY">CATATAN SEJARAH DI SEKITAR</div><div id="nearbyHistory" class="nearby-list"><p class="nearby-empty" data-id="Klik globe untuk menelusuri catatan sejarah di sekitar titik." data-en="Click the globe to explore historical records near the selected point.">Klik globe untuk menelusuri catatan sejarah di sekitar titik.</p></div></section>
+            <section class="nearby-history" aria-live="polite"><div class="nearby-heading" data-id="CATATAN SEJARAH DI SEKITAR" data-en="HISTORICAL RECORDS NEARBY">CATATAN SEJARAH DI SEKITAR</div><div id="nearbyHistory" class="nearby-list"><p class="nearby-empty" data-id="Klik globe untuk memuat catatan sejarah di sekitar lokasi." data-en="Click the globe to load historical records near the selected location.">Klik globe untuk memuat catatan sejarah di sekitar lokasi.</p></div></section>
             <div class="status-note" data-id="STATUS DATA — Batas wilayah historis merupakan rekonstruksi indikatif Cliopatria v1.2, bukan garis politik yang pasti. Catatan warisan terdekat digabungkan dari beberapa registri dan basis data; cakupan serta status tiap sumber berbeda." data-en="DATA STATUS — Historical boundaries are indicative reconstructions from Cliopatria v1.2, not definitive political borders. Nearby heritage records are combined from multiple registers and databases; source coverage and status vary.">STATUS DATA — Lapisan wilayah historis tersedia sebagai rekonstruksi indikatif dari Cliopatria v1.2. Bentuk dan batasnya merupakan estimasi historis, bukan garis politik yang pasti. Arsip peristiwa belum diintegrasikan.</div>
           </aside>
         </div>
@@ -849,8 +849,8 @@
     function resetLocationPanel() {
       document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Pilih titik pada peta' : 'Select a point on the map';
       document.getElementById('locationDescription').textContent = currentLanguage === 'id'
-        ? 'Klik wilayah mana pun pada globe untuk menetapkan lokasi yang ingin Anda telusuri. Data sejarah terverifikasi akan dihubungkan pada tahap integrasi berikutnya.'
-        : 'Click anywhere on the globe to select a location to explore. Verified historical records will be connected in a later integration stage.';
+        ? 'Klik globe untuk menelusuri catatan sejarah di sekitar titik yang dipilih.'
+        : 'Click the globe to explore historical records around the selected point.';
       document.getElementById('coordinateValue').textContent = '—';
     }
 
@@ -1483,7 +1483,7 @@
         }
         locationRequest++;
         document.getElementById("nearbyCount").textContent = "—";
-        document.getElementById("nearbyHistory").innerHTML = '<p class="nearby-empty">' + (currentLanguage === 'id' ? 'Klik globe untuk menelusuri catatan sejarah di sekitar titik.' : 'Click the globe to explore historical records near the selected point.') + '</p>';
+        document.getElementById("nearbyHistory").innerHTML = '<p class="nearby-empty">' + (currentLanguage === 'id' ? 'Klik globe untuk memuat catatan sejarah di sekitar lokasi.' : 'Click the globe to load historical records near the selected location.') + '</p>';
         resetLocationPanel();
         scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
       });

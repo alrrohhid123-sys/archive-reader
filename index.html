@@ -1069,7 +1069,7 @@
           document.getElementById('locationDescription').textContent = currentLanguage === 'id'
             ? 'Hanya lokasi yang memiliki penetapan warisan budaya atau sejarah resmi yang tercatat di Wikidata yang ditampilkan.'
             : 'Only locations with an official cultural or historical heritage designation recorded in Wikidata are shown.';
-          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date ?designationLabel ?distance WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" ; wikibase:distance ?distance . } ?item wdt:P1435 ?designation . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY ASC(?distance)';
+          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date ?designationLabel ?referenceURL ?distance WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" ; wikibase:distance ?distance . } ?item p:P1435 ?designationStatement . ?designationStatement ps:P1435 ?designation ; prov:wasDerivedFrom ?reference . ?reference pr:P854 ?referenceURL . FILTER(REGEX(LCASE(STR(?referenceURL)), "(\\\\.go\\\\.id|\\\\.gov(\\\\.[a-z]{2,})?|\\\\.gouv\\\\.[a-z]{2,}|\\\\.gob\\\\.[a-z]{2,}|\\\\.gc\\\\.ca|unesco\\\\.org)(/|$)")) ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY ASC(?distance)';
           const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
           const response = await fetch(endpoint, { headers: { 'Accept': 'application/sparql-results+json' } });
           if (!response.ok) throw new Error('Historical lookup unavailable');
@@ -1108,6 +1108,8 @@
             link.textContent = row.itemLabel?.value || row.item.value.split('/').pop();
             item.appendChild(link);
             if (row.itemDescription?.value) { const p = document.createElement('p'); p.textContent = row.itemDescription.value; item.appendChild(p); }
+            if (row.designationLabel?.value) { const designation = document.createElement('div'); designation.className = 'nearby-date'; designation.textContent = (currentLanguage === 'id' ? 'Status: ' : 'Designation: ') + row.designationLabel.value; item.appendChild(designation); }
+            if (row.referenceURL?.value) { const source = document.createElement('a'); source.href = row.referenceURL.value; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = currentLanguage === 'id' ? 'Lihat sumber penetapan resmi' : 'View official designation source'; item.appendChild(source); }
             if (row.date?.value) {
               const date = document.createElement('div'); date.className = 'nearby-date';
               const match = row.date.value.match(/([+-]?\d+)-/);

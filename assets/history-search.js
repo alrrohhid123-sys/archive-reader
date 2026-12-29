@@ -81,6 +81,32 @@
   }
   card.appendChild(sourceBox);
 
+  const detail=document.createElement('details');detail.className='search-detail';
+  const summary=document.createElement('summary');
+  summary.textContent=l==='id'?'Lihat detail data':'View data details';
+  detail.appendChild(summary);
+  const detailBody=document.createElement('div');detailBody.className='search-detail-body';
+  const statementCount=Object.values(claims).reduce((total,values)=>total+(Array.isArray(values)?values.length:0),0);
+  const detailRows=[
+   [l==='id'?'ID Wikidata':'Wikidata ID',item.id],
+   [l==='id'?'Pernyataan terstruktur':'Structured statements',String(statementCount)],
+   [l==='id'?'Jumlah rujukan':'Reference count',String(referenceCount)],
+   [w.period,y===null?(l==='id'?'Tidak tercatat':'Not recorded'):(y<0?Math.abs(y)+(l==='id'?' SM':' BCE'):y+(l==='id'?' M':' CE'))],
+   [w.coordinates,coords?coords.lat.toFixed(5)+', '+coords.lng.toFixed(5):w.none]
+  ];
+  detailRows.forEach(([label,value])=>{
+   const row=document.createElement('div');row.className='search-detail-row';
+   const key=document.createElement('span');key.textContent=label;
+   const val=document.createElement('strong');val.textContent=value;
+   row.append(key,val);detailBody.appendChild(row);
+  });
+  const caveat=document.createElement('p');caveat.className='search-detail-note';
+  caveat.textContent=l==='id'
+   ?'Data terstruktur ini berasal dari Wikidata dan dapat berisi informasi yang belum lengkap atau diperdebatkan. Jumlah rujukan bukan jaminan bahwa setiap klaim telah diverifikasi secara akademis.'
+   :'These structured data come from Wikidata and may be incomplete or disputed. A reference count does not guarantee that every claim has been academically verified.';
+  detailBody.appendChild(caveat);
+  detail.appendChild(detailBody);card.appendChild(detail);
+
   const links=document.createElement('div');links.className='search-result-meta';links.style.marginTop='11px';
   const wd=document.createElement('a');wd.href='https://www.wikidata.org/wiki/'+encodeURIComponent(item.id);wd.target='_blank';wd.rel='noopener noreferrer';wd.textContent=w.source;links.appendChild(wd);
   const article=entity?.sitelinks?.idwiki||entity?.sitelinks?.enwiki;

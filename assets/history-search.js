@@ -163,7 +163,7 @@
   }
   const visible=allResults.slice(0,20);
   const label=document.createElement('div');label.className='search-state';
-  label.textContent=visible.length+' '+(l==='id'?'ditampilkan dari ':'shown of ')+filtered.length+' '+w.count+' · Wikidata';
+  label.textContent=visible.length+' '+(l==='id'?'ditampilkan dari ':'shown of ')+allResults.length+' '+w.count+' · Wikidata';
   results.appendChild(label);
   visible.forEach(item=>results.appendChild(render(item,currentEntities[item.id],l)));
  }

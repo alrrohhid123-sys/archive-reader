@@ -22,7 +22,7 @@
  }
  function year(claims,property){
   const time=claims?.[property]?.[0]?.mainsnak?.datavalue?.value?.time;
-  const match=time?.match(/([+-])(\d{1,6})-/);
+  const match=time?.match(/([+-])(\d+)-/);
   return match?Number(match[1]+match[2]):null;
  }
  function entityYear(entity){

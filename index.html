@@ -1287,12 +1287,16 @@
 
       document.getElementById('locationTitle').textContent = title || (currentLanguage === 'id' ? 'Entri dipilih' : 'Selected entry');
       document.getElementById('locationDescription').textContent = hasCoordinates
-        ? (currentLanguage === 'id'
-          ? 'Lokasi berasal dari koordinat Wikidata. Periksa rujukan sebelum menggunakannya sebagai fakta sejarah.'
-          : 'Location comes from Wikidata coordinates. Check references before treating it as historical fact.')
+        ? (event.detail.coordinateSource === 'Tempat kelahiran'
+          ? (currentLanguage === 'id'
+            ? 'Globe diarahkan ke tempat kelahiran tokoh berdasarkan data Wikidata. Ini lokasi terkait, bukan koordinat pribadi tokoh.'
+            : 'The globe is focused on the figure’s birthplace from Wikidata. This is an associated place, not the person’s personal coordinates.')
+          : (currentLanguage === 'id'
+            ? 'Lokasi berasal dari koordinat Wikidata. Periksa rujukan sebelum menggunakannya sebagai fakta sejarah.'
+            : 'Location comes from Wikidata coordinates. Check references before treating it as historical fact.'))
         : (currentLanguage === 'id'
-          ? 'Koordinat lokasi tidak tercatat pada entri ini; posisi globe tidak diubah.'
-          : 'This entry has no recorded coordinates; the globe position is unchanged.');
+          ? 'Koordinat entri dan tempat kelahiran belum tersedia; posisi globe tidak diubah.'
+          : 'Coordinates for the entry and birthplace are unavailable; the globe position is unchanged.');
       document.getElementById('coordinateValue').textContent = hasCoordinates
         ? lat.toFixed(3) + ', ' + lng.toFixed(3)
         : (currentLanguage === 'id' ? 'Tidak tersedia' : 'Unavailable');

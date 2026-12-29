@@ -1069,7 +1069,7 @@
           document.getElementById('locationDescription').textContent = currentLanguage === 'id'
             ? 'Hanya lokasi yang memiliki penetapan warisan budaya atau sejarah resmi yang tercatat di Wikidata yang ditampilkan.'
             : 'Only locations with an official cultural or historical heritage designation recorded in Wikidata are shown.';
-          const query = 'SELECT ?item (SAMPLE(?itemLabel) AS ?itemLabel) (SAMPLE(?itemDescription) AS ?itemDescription) (SAMPLE(?date) AS ?date) (SAMPLE(?designationLabel) AS ?designationLabel) (SAMPLE(?referenceURL) AS ?referenceURL) (MIN(?distance) AS ?distance) WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" ; wikibase:distance ?distance . } ?item p:P1435 ?designationStatement . ?designationStatement ps:P1435 ?designation ; prov:wasDerivedFrom ?reference . ?reference pr:P854 ?referenceURL . FILTER(REGEX(LCASE(STR(?referenceURL)), "^https?://([^/]*\\\\.)?(go\\\\.id|gov(\\\\.[a-z]{2,})?|gouv\\\\.[a-z]{2,}|gob\\\\.[a-z]{2,}|gc\\\\.ca|unesco\\\\.org)(/|$)")) ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585|wdt:P580) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } GROUP BY ?item ORDER BY ?distance LIMIT 5';
+          const query = 'SELECT ?item (SAMPLE(?itemLabel) AS ?label) (SAMPLE(?itemDescription) AS ?description) (SAMPLE(?date) AS ?siteDate) (SAMPLE(?designationLabel) AS ?designationName) (SAMPLE(?referenceURL) AS ?sourceURL) (MIN(?distance) AS ?nearestDistance) WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" ; wikibase:distance ?distance . } ?item p:P1435 ?designationStatement . ?designationStatement ps:P1435 ?designation ; prov:wasDerivedFrom ?reference . ?reference pr:P854 ?referenceURL . FILTER(REGEX(LCASE(STR(?referenceURL)), "^https?://([^/]*\\\\.)?(go\\\\.id|gov(\\\\.[a-z]{2,})?|gouv\\\\.[a-z]{2,}|gob\\\\.[a-z]{2,}|gc\\\\.ca|unesco\\\\.org)(/|$)")) ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585|wdt:P580) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } GROUP BY ?item ORDER BY ?distance LIMIT 5';
           const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
           const response = await fetch(endpoint, { headers: { 'Accept': 'application/sparql-results+json' } });
           if (!response.ok) throw new Error('Historical lookup unavailable');
@@ -1105,16 +1105,16 @@
             item.className = 'nearby-item';
             const link = document.createElement('a');
             link.href = row.item.value; link.target = '_blank'; link.rel = 'noopener noreferrer';
-            link.textContent = row.itemLabel?.value || row.item.value.split('/').pop();
+            link.textContent = row.label?.value || row.item.value.split('/').pop();
             item.appendChild(link);
-            if (row.itemDescription?.value) { const p = document.createElement('p'); p.textContent = row.itemDescription.value; item.appendChild(p); }
-            if (row.designationLabel?.value) { const designation = document.createElement('div'); designation.className = 'nearby-date'; designation.textContent = (currentLanguage === 'id' ? 'Penetapan: ' : 'Designation: ') + row.designationLabel.value; item.appendChild(designation); }
-            if (row.distance?.value) { const distance = document.createElement('div'); distance.className = 'nearby-date'; distance.textContent = Number(row.distance.value).toFixed(2) + ' km'; item.appendChild(distance); }
-            if (row.referenceURL?.value) { const source = document.createElement('a'); source.href = row.referenceURL.value; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = currentLanguage === 'id' ? 'Buka referensi penetapan' : 'Open designation reference'; item.appendChild(source); }
-            if (row.date?.value) {
+            if (row.description?.value) { const p = document.createElement('p'); p.textContent = row.description.value; item.appendChild(p); }
+            if (row.designationName?.value) { const designation = document.createElement('div'); designation.className = 'nearby-date'; designation.textContent = (currentLanguage === 'id' ? 'Penetapan: ' : 'Designation: ') + row.designationName.value; item.appendChild(designation); }
+            if (row.nearestDistance?.value) { const distance = document.createElement('div'); distance.className = 'nearby-date'; distance.textContent = Number(row.nearestDistance.value).toFixed(2) + ' km'; item.appendChild(distance); }
+            if (row.sourceURL?.value) { const source = document.createElement('a'); source.href = row.sourceURL.value; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = currentLanguage === 'id' ? 'Buka referensi penetapan' : 'Open designation reference'; item.appendChild(source); }
+            if (row.siteDate?.value) {
               const date = document.createElement('div'); date.className = 'nearby-date';
-              const match = row.date.value.match(/([+-]?\d+)-/);
-              date.textContent = match ? (Number(match[1]) <= 0 ? (Math.abs(Number(match[1])) + 1) + (currentLanguage === 'id' ? ' SM' : ' BCE') : match[1] + (currentLanguage === 'id' ? ' M' : ' CE')) : row.date.value;
+              const match = row.siteDate.value.match(/([+-]?\d+)-/);
+              date.textContent = match ? (Number(match[1]) <= 0 ? (Math.abs(Number(match[1])) + 1) + (currentLanguage === 'id' ? ' SM' : ' BCE') : match[1] + (currentLanguage === 'id' ? ' M' : ' CE')) : row.siteDate.value;
               item.appendChild(date);
             }
             list.appendChild(item);

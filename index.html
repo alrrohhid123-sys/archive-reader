@@ -87,12 +87,13 @@
     #map { height: 510px; min-height: 510px; position: relative; overflow: hidden; background: radial-gradient(circle at 48% 44%, #18384b 0%, #091824 62%, #050d15 100%); z-index: 1; }
     #map .cesium-viewer, #map .cesium-widget, #map canvas { width: 100%; height: 100%; }
     #map .cesium-viewer-bottom { left: 8px; right: 8px; }
-    #map .cesium-credit-logoContainer { display: none; }
     #map .cesium-credit-textContainer { font-size: 9px; color: rgba(255,255,255,.72); text-shadow: 0 1px 3px #000; }
     #map .cesium-viewer-bottom { bottom: 5px; }
     #map .cesium-widget-credits { color: rgba(255,255,255,.72); }
     .globe-caption { position:absolute; z-index:5; left:18px; top:16px; pointer-events:none; color:rgba(255,255,255,.88); text-shadow:0 1px 8px rgba(0,0,0,.75); font-size:9px; letter-spacing:.19em; text-transform:uppercase; }
     .globe-caption strong { display:block; margin-bottom:5px; font:17px Georgia,serif; letter-spacing:.06em; font-weight:400; }
+    .map-status { position:absolute; z-index:6; top:16px; right:16px; max-width:min(58%, 360px); padding:8px 10px; border:1px solid rgba(255,255,255,.28); background:rgba(15,24,28,.82); color:#fff; font:11px/1.45 Arial,sans-serif; letter-spacing:.02em; }
+    .map-status[hidden] { display:none; }
     .globe-scale { position:absolute; z-index:5; right:17px; bottom:20px; pointer-events:none; color:rgba(255,255,255,.76); text-shadow:0 1px 5px #000; font-size:9px; letter-spacing:.12em; text-transform:uppercase; text-align:right; }
     .globe-scale:before { content:''; display:block; width:42px; height:1px; background:rgba(255,255,255,.72); margin:0 0 7px auto; }
     .side-panel { border-left: 1px solid var(--line); padding: 24px 22px; display: flex; flex-direction: column; }
@@ -134,7 +135,8 @@
     @media (max-width: 680px) {
       .shell { padding: 0 15px; }
       header { height: 68px; }
-      nav { display: none; }
+      nav { display: none; position: absolute; z-index: 20; top: 68px; left: 15px; right: 15px; padding: 16px; background: var(--paper-light); border: 1px solid var(--line); box-shadow: var(--shadow); flex-direction: column; align-items: flex-start; gap: 18px; }
+      nav.is-open { display: flex; }
       .menu-button { display: block; }
       .brand-name { font-size: 18px; }
       .intro { display: block; padding: 34px 0 22px; }
@@ -173,7 +175,7 @@
       </nav>
       <div class="header-actions">
         <button class="language" id="languageToggle" type="button">ID / EN</button>
-        <button class="menu-button" type="button" aria-label="Menu">☰</button>
+        <button class="menu-button" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
       </div>
     </header>
 
@@ -203,6 +205,7 @@
         <div class="map-layout">
           <div id="map" aria-label="Interactive three-dimensional globe">
             <div class="globe-caption"><strong>EARTH</strong><span>GLOBAL GEOGRAPHIC VIEW</span></div>
+            <div class="map-status" id="mapStatus" role="status" aria-live="polite" hidden></div>
             <div class="globe-scale">3D INTERACTIVE GLOBE</div>
           </div>
           <aside class="side-panel" aria-live="polite">
@@ -295,139 +298,163 @@
     }
 
    
-if (window.Cesium) {
 
-const satelliteImagery = new Cesium.UrlTemplateImageryProvider({
-  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  tilingScheme: new Cesium.WebMercatorTilingScheme(),
-  maximumLevel: 19,
-  credit: new Cesium.Credit(
-    'Imagery © Esri, Vantor, Earthstar Geographics, and contributors.'
-  )
-});
-
-  viewer = new Cesium.Viewer('map', {
-    imageryProvider: satelliteImagery,
-    baseLayerPicker: false,
-    geocoder: false,
-    homeButton: false,
-    sceneModePicker: false,
-    navigationHelpButton: false,
-    animation: false,
-    timeline: false,
-    fullscreenButton: false,
-    infoBox: false,
-    selectionIndicator: false,
-    scene3DOnly: true,
-    shouldAnimate: true
-  });
-
-  const placeReference = new Cesium.UrlTemplateImageryProvider({
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-    tilingScheme: new Cesium.WebMercatorTilingScheme(),
-    maximumLevel: 19,
-    credit: 'Place names and boundaries © Esri.'
-  });
-
-  const referenceLayer =
-    viewer.imageryLayers.addImageryProvider(placeReference);
-
-  referenceLayer.alpha = 0.94;
-
-  viewer.scene.globe.enableLighting = false;
-  viewer.scene.globe.showGroundAtmosphere = false;
-  viewer.scene.skyAtmosphere.show = false;
-  viewer.scene.backgroundColor =
-    Cesium.Color.fromCssColorString('#e9edf0');
-
-  viewer.scene.globe.depthTestAgainstTerrain = false;
-  viewer.scene.screenSpaceCameraController.minimumZoomDistance = 150000;
-  viewer.scene.screenSpaceCameraController.maximumZoomDistance = 30000000;
-
-  viewer.camera.setView({
-    destination: Cesium.Cartesian3.fromDegrees(12, 24, 17000000),
-    orientation: {
-      heading: 0,
-      pitch: Cesium.Math.toRadians(-90),
-      roll: 0
+    function setMapStatus(message) {
+      const status = document.getElementById('mapStatus');
+      status.textContent = message;
+      status.hidden = !message;
     }
-  });
 
-  const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-
-  handler.setInputAction((movement) => {
-    const cartesian = viewer.camera.pickEllipsoid(
-      movement.position,
-      viewer.scene.globe.ellipsoid
-    );
-
-    if (!cartesian) return;
-
-    const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
-    const lat = Cesium.Math.toDegrees(cartographic.latitude);
-    const lng = Cesium.Math.toDegrees(cartographic.longitude);
-
-    if (selectedMarker) viewer.entities.remove(selectedMarker);
-
-    selectedMarker = viewer.entities.add({
-      position: Cesium.Cartesian3.fromDegrees(lng, lat),
-      point: {
-        pixelSize: 10,
-        color: Cesium.Color.fromCssColorString('#a58b57'),
-        outlineColor: Cesium.Color.WHITE,
-        outlineWidth: 2,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY
+    async function initializeGlobe() {
+      if (!window.Cesium) {
+        throw new Error('CesiumJS gagal dimuat. Periksa koneksi internet atau pemblokir konten.');
       }
-    });
 
-    document.getElementById('locationTitle').textContent =
-      currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
+      viewer = new Cesium.Viewer('map', {
+        baseLayer: false,
+        baseLayerPicker: false,
+        geocoder: false,
+        homeButton: false,
+        sceneModePicker: false,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: false,
+        infoBox: false,
+        selectionIndicator: false,
+        scene3DOnly: true,
+        shouldAnimate: false,
+        skyBox: false
+      });
 
-    document.getElementById('locationDescription').textContent =
-      currentLanguage === 'id'
-        ? 'Titik ini telah dipilih. Nama tempat dan catatan sejarah belum dapat ditentukan otomatis karena basis data geografis dan sejarah belum dihubungkan.'
-        : 'This point has been selected. Place names and historical records cannot yet be identified automatically because geographic and historical databases are not connected.';
+      viewer.scene.globe.enableLighting = false;
+      viewer.scene.globe.showGroundAtmosphere = false;
+      if (viewer.scene.skyAtmosphere) {
+        viewer.scene.skyAtmosphere.show = false;
+      }
+      viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#e9edf0');
+      viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#d8d8d2');
+      viewer.scene.globe.depthTestAgainstTerrain = false;
+      viewer.scene.screenSpaceCameraController.minimumZoomDistance = 150000;
+      viewer.scene.screenSpaceCameraController.maximumZoomDistance = 30000000;
 
-    document.getElementById('coordinateValue').textContent =
-      `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+      const initialView = {
+        destination: Cesium.Cartesian3.fromDegrees(12, 24, 17000000),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }
+      };
+      viewer.camera.setView(initialView);
 
-    updateCentury();
-  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+      let fallbackAdded = false;
+      let satelliteLayer = null;
 
-  document.getElementById('resetMap').addEventListener('click', () => {
-    viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(12, 24, 17000000),
-      orientation: {
-        heading: 0,
-        pitch: Cesium.Math.toRadians(-90),
-        roll: 0
-      },
-      duration: 1.1
-    });
+      function addFallbackMap(reason) {
+        if (fallbackAdded || !viewer || viewer.isDestroyed()) return;
+        fallbackAdded = true;
 
-    if (selectedMarker) {
-      viewer.entities.remove(selectedMarker);
-      selectedMarker = null;
+        // Remove the failed satellite layer so it cannot cover the fallback.
+        if (satelliteLayer) {
+          viewer.imageryLayers.remove(satelliteLayer, true);
+          satelliteLayer = null;
+        }
+
+        const fallback = new Cesium.UrlTemplateImageryProvider({
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          tilingScheme: new Cesium.WebMercatorTilingScheme(),
+          maximumLevel: 19,
+          credit: new Cesium.Credit('© OpenStreetMap contributors')
+        });
+
+        // Insert beneath the place-label/reference layer.
+        viewer.imageryLayers.addImageryProvider(fallback, 0);
+        setMapStatus('Citra satelit tidak tersedia. Peta jalan OpenStreetMap digunakan sebagai cadangan. ' + reason);
+      }
+
+      try {
+        const satelliteProvider = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
+          'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+        );
+        satelliteLayer = viewer.imageryLayers.addImageryProvider(satelliteProvider, 0);
+        satelliteLayer.alpha = 1;
+        if (satelliteProvider.errorEvent) {
+          satelliteProvider.errorEvent.addEventListener(() => {
+            addFallbackMap('Periksa koneksi atau ketersediaan layanan Esri.');
+          });
+        }
+      } catch (error) {
+        console.error('Gagal memuat Esri World Imagery:', error);
+        addFallbackMap('Layanan Esri gagal dihubungi.');
+      }
+
+      try {
+        const referenceProvider = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
+          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer'
+        );
+        const referenceLayer = viewer.imageryLayers.addImageryProvider(referenceProvider);
+        referenceLayer.alpha = 1;
+        if (referenceProvider.errorEvent) {
+          referenceProvider.errorEvent.addEventListener(() => {
+            setMapStatus('Lapisan nama tempat dan batas wilayah gagal dimuat. Citra dasar tetap dapat digunakan.');
+          });
+        }
+      } catch (error) {
+        console.error('Gagal memuat lapisan referensi Esri:', error);
+        setMapStatus('Citra dasar tersedia, tetapi lapisan nama tempat dan batas wilayah gagal dimuat.');
+      }
+
+      const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+      handler.setInputAction((movement) => {
+        const cartesian = viewer.camera.pickEllipsoid(movement.position, viewer.scene.globe.ellipsoid);
+        if (!cartesian) return;
+        const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+        const lat = Cesium.Math.toDegrees(cartographic.latitude);
+        const lng = Cesium.Math.toDegrees(cartographic.longitude);
+        if (selectedMarker) viewer.entities.remove(selectedMarker);
+        selectedMarker = viewer.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(lng, lat),
+          point: {
+            pixelSize: 10,
+            color: Cesium.Color.fromCssColorString('#a58b57'),
+            outlineColor: Cesium.Color.WHITE,
+            outlineWidth: 2,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY
+          }
+        });
+        document.getElementById('locationTitle').textContent =
+          currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
+        document.getElementById('locationDescription').textContent =
+          currentLanguage === 'id'
+            ? 'Koordinat berhasil dipilih. Nama tempat dan arsip sejarah belum tersedia karena layanan geocoding dan basis data sejarah belum diintegrasikan.'
+            : 'Coordinates selected. Place names and historical records are not yet available because geocoding and historical datasets have not been integrated.';
+        document.getElementById('coordinateValue').textContent = `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+        updateCentury();
+      }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+      document.getElementById('resetMap').addEventListener('click', () => {
+        viewer.camera.flyTo({ ...initialView, duration: 1.1 });
+        if (selectedMarker) {
+          viewer.entities.remove(selectedMarker);
+          selectedMarker = null;
+        }
+        resetLocationPanel();
+      });
+      document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));
+      document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
+
+      const resizeMap = () => {
+        if (viewer && !viewer.isDestroyed()) viewer.resize();
+      };
+      window.addEventListener('resize', resizeMap);
+      if ('ResizeObserver' in window) {
+        const mapObserver = new ResizeObserver(resizeMap);
+        mapObserver.observe(document.getElementById('map'));
+      }
+      requestAnimationFrame(resizeMap);
     }
 
-    resetLocationPanel();
-  });
-
-  document.getElementById('zoomIn').addEventListener('click', () =>
-    viewer.camera.zoomIn(950000)
-  );
-
-  document.getElementById('zoomOut').addEventListener('click', () =>
-    viewer.camera.zoomOut(950000)
-  );
-
-  window.addEventListener('resize', () => viewer.resize());
-  setTimeout(() => viewer.resize(), 250);
-
-} else {
-  document.getElementById('map').innerHTML =
-    '<div style="padding:24px;color:#444b35;font:14px/1.6 Arial,sans-serif">Globe could not be loaded. Check your internet connection and reload this page.</div>';
-}
+    initializeGlobe().catch((error) => {
+      console.error('Globe initialization failed:', error);
+      setMapStatus('Globe gagal dimuat. Muat ulang halaman setelah memeriksa koneksi internet.');
+    });
 
     range.addEventListener('input', updateCentury);
     document.getElementById('previousCentury').addEventListener('click', () => {
@@ -437,6 +464,21 @@ const satelliteImagery = new Cesium.UrlTemplateImageryProvider({
     document.getElementById('nextCentury').addEventListener('click', () => {
       range.value = Math.min(21, Number(range.value) + 1);
       updateCentury();
+    });
+
+    const menuToggle = document.getElementById('menuToggle');
+    const mainNav = document.querySelector('header nav');
+    menuToggle.addEventListener('click', () => {
+      const isOpen = mainNav.classList.toggle('is-open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+    });
+    mainNav.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mainNav.classList.remove('is-open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+        menuToggle.setAttribute('aria-label', 'Open navigation');
+      });
     });
 
     document.getElementById('languageToggle').addEventListener('click', () => {

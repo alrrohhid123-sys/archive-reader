@@ -714,13 +714,37 @@
 
       <section class="atlas-card" aria-label="Interactive historical atlas">
         <div class="atlas-top">
-          <div>
+          <div class="atlas-title-group">
             <div class="atlas-heading" data-id="Atlas Dunia" data-en="World Atlas">Atlas Dunia</div>
             <div class="atlas-meta" data-id="PETA INTERAKTIF · PILIH LOKASI" data-en="INTERACTIVE MAP · SELECT A LOCATION">PETA INTERAKTIF · PILIH LOKASI</div>
           </div>
+          <div class="focus-timeline-controls" aria-label="Historical time controls">
+            <div class="focus-range-group focus-century-group">
+              <div class="focus-range-heading">
+                <span data-id="ABAD" data-en="CENTURY">ABAD</span>
+                <output id="centuryDisplay">ABAD KE-21 · 2001–SEKARANG</output>
+              </div>
+              <div class="timeline-controls">
+                <button id="previousCentury" type="button" aria-label="Previous century">‹</button>
+                <input id="centuryRange" type="range" min="0" max="21" value="21" step="1" aria-label="Select century">
+                <button id="nextCentury" type="button" aria-label="Next century">›</button>
+              </div>
+            </div>
+            <div class="focus-range-group focus-year-group">
+              <div class="focus-range-heading">
+                <span data-id="TAHUN" data-en="YEAR">TAHUN</span>
+                <output id="yearDisplay" for="yearRange">2026 M</output>
+              </div>
+              <div class="year-controls">
+                <button id="previousYear" type="button" aria-label="Previous year">‹</button>
+                <input id="yearRange" type="range" min="2001" max="2026" value="2026" step="1" aria-label="Select year">
+                <button id="nextYear" type="button" aria-label="Next year">›</button>
+              </div>
+            </div>
+          </div>
           <div class="map-tools">
             <button class="tool-button" id="focusGlobe" type="button" aria-pressed="false" data-id="FOKUS GLOBE" data-en="FOCUS GLOBE">FOKUS GLOBE</button>
-            <button class="tool-button" id="resetMap" type="button" data-id="RESET PETA" data-en="RESET MAP">RESET PETA</button>
+            <button class="tool-button" id="resetMap" type="button" data-id="RESET GLOBE" data-en="RESET GLOBE">RESET GLOBE</button>
             <button class="tool-button" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
             <button class="tool-button" id="zoomOut" type="button" aria-label="Zoom out">－</button>
           </div>
@@ -748,31 +772,8 @@
         </div>
 
         <div class="timeline" id="timeline">
-          <div class="timeline-head">
-            <div>
-              <div class="timeline-title" data-id="Jelajahi berdasarkan abad" data-en="Explore by century">Jelajahi berdasarkan abad</div>
-              <div class="selected-century" id="centuryDisplay">ABAD KE-21 · 2001–SEKARANG</div>
-            </div>
-            <div class="timeline-controls">
-              <button id="previousCentury" type="button" aria-label="Previous century">‹</button>
-              <input id="centuryRange" type="range" min="0" max="21" value="21" step="1" aria-label="Select century">
-              <button id="nextCentury" type="button" aria-label="Next century">›</button>
-            </div>
-          </div>
-          <div class="century-labels"><span data-id="SM" data-en="BCE">SM</span><span data-id="ABAD 1" data-en="1ST C.">ABAD 1</span><span data-id="ABAD 5" data-en="5TH C.">ABAD 5</span><span data-id="ABAD 10" data-en="10TH C.">ABAD 10</span><span data-id="ABAD 15" data-en="15TH C.">ABAD 15</span><span data-id="ABAD 21" data-en="21ST C.">ABAD 21</span></div>
-          <div class="year-timeline">
-            <div class="year-timeline-head">
-              <label for="yearRange" data-id="PILIH TAHUN" data-en="SELECT YEAR">PILIH TAHUN</label>
-              <output id="yearDisplay" for="yearRange">2026 M</output>
-            </div>
-            <div class="year-controls">
-              <button id="previousYear" type="button" aria-label="Previous year">‹</button>
-              <input id="yearRange" type="range" min="2001" max="2026" value="2026" step="1" aria-label="Select year">
-              <button id="nextYear" type="button" aria-label="Next year">›</button>
-            </div>
-            <div class="year-range-labels"><span id="yearStartLabel">2001</span><span id="yearEndLabel">2026</span></div>
-          </div>
-          <div class="timeline-caption" data-id="Pilih abad, lalu pilih tahun di dalam rentang abad tersebut. Peta memakai snapshot historis terdekat yang tersedia; tidak semua tahun memiliki rekonstruksi." data-en="Choose a century, then select a year within it. The map uses the nearest available historical snapshot; not every year has a reconstruction.">Pilih abad, lalu pilih tahun di dalam rentang abad tersebut. Peta memakai snapshot historis terdekat yang tersedia; tidak semua tahun memiliki rekonstruksi.</div>
+          <div class="timeline-title" data-id="JELAJAHI WAKTU" data-en="EXPLORE TIME">JELAJAHI WAKTU</div>
+          <div class="timeline-caption" data-id="Aktifkan Fokus Globe untuk menggeser abad dan tahun. Peta menampilkan rekonstruksi historis terdekat yang tersedia." data-en="Enter Globe Focus to adjust century and year. The map displays the nearest available historical reconstruction.">Aktifkan Fokus Globe untuk menggeser abad dan tahun. Peta menampilkan rekonstruksi historis terdekat yang tersedia.</div>
         </div>
       </section>
 

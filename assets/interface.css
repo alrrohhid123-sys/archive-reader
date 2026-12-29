@@ -186,3 +186,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .archive-method strong{font:18px Georgia,serif}
 .archive-method p{font:12px/1.7 Inter,Arial,sans-serif!important}
 @media(max-width:650px){.source-grid{grid-template-columns:1fr}.source-card{min-height:145px;padding:16px}}
+
+
+.nearby-focus{display:inline-flex;align-items:center;margin-top:8px;padding:6px 10px;border:1px solid #e1e5dd;border-radius:999px;background:#fffefa;color:#506a56;font:9px Inter,Arial,sans-serif;cursor:pointer}
+.nearby-focus:hover{background:#eef3ec;border-color:#c3d0c2}

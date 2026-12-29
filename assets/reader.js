@@ -97,7 +97,7 @@
    }
    headings.forEach((heading,index)=>{
     const id='section-'+index;heading.id=id;
-    const link=document.createElement('a');link.href='#'+id;link.textContent=heading.textContent.replace(/\\[.*?\\]/g,'').trim();
+    const link=document.createElement('a');link.href='#'+id;link.textContent=heading.textContent.replace(/\[.*?\]/g,'').trim();
     link.addEventListener('click',()=>setActiveSection(id));
     contentsNode.append(link);
    });

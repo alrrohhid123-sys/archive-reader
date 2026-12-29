@@ -328,6 +328,23 @@
       const referenceLayer = viewer.imageryLayers.addImageryProvider(placeReference);
       referenceLayer.alpha = 0.94;
 
+      // Explicit country outlines from Natural Earth (modern boundaries only).
+      // Kept separate from historical borders, which require period-specific data.
+      const countryBordersUrl =
+        'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson';
+
+      Cesium.GeoJsonDataSource.load(countryBordersUrl, {
+        stroke: Cesium.Color.fromCssColorString('#f2e8c9').withAlpha(0.82),
+        strokeWidth: 1.35,
+        fill: Cesium.Color.TRANSPARENT,
+        clampToGround: true
+      }).then((dataSource) => {
+        viewer.dataSources.add(dataSource);
+        console.info('Modern country outlines loaded from Natural Earth.');
+      }).catch((error) => {
+        console.error('Could not load Natural Earth country outlines:', error);
+      });
+
       viewer.scene.globe.enableLighting = true;
       viewer.scene.globe.showGroundAtmosphere = true;
       viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#102b3b');

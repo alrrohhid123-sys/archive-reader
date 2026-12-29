@@ -142,6 +142,11 @@
     .year-controls button { width: 26px; height: 26px; border: 1px solid var(--line); background: transparent; color: var(--olive-dark); }
     .year-controls input[type="range"] { flex: 1; width: 100%; min-width: 0; }
     .year-range-labels { display: flex; justify-content: space-between; color: #99988e; font-size: 9px; margin: 3px 36px 0; }
+    .century-playback { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-top:13px; }
+    .century-playback button, .century-playback select { min-height:32px; border:1px solid var(--line); background:var(--paper-light); color:var(--olive-dark); padding:7px 11px; font-size:10px; letter-spacing:.06em; }
+    .century-playback button { background:var(--olive-dark); color:#fff; border-color:var(--olive-dark); }
+    .century-playback button:disabled, .century-playback select:disabled { opacity:.45; cursor:not-allowed; }
+    .playback-note { color:var(--muted); font-size:9px; line-height:1.5; flex:1 1 220px; }
     .below { display: grid; grid-template-columns: 1.1fr .9fr; gap: 22px; margin-bottom: 65px; }
     .info-card { border-top: 1px solid var(--line); padding: 20px 0; }
     .info-card h2 { font: 22px var(--serif); font-weight: 400; margin: 0 0 9px; }
@@ -770,6 +775,15 @@
               <button id="nextYear" type="button" aria-label="Next year">›</button>
             </div>
             <div class="year-range-labels"><span id="yearStartLabel">2001</span><span id="yearEndLabel">2026</span></div>
+            <div class="century-playback">
+              <button id="playCentury" type="button" data-id="PUTAR ABAD" data-en="PLAY CENTURY">PUTAR ABAD</button>
+              <select id="playbackSpeed" aria-label="Playback speed">
+                <option value="2800">0.5×</option>
+                <option value="1400" selected>1×</option>
+                <option value="700">2×</option>
+              </select>
+              <span class="playback-note" id="playbackNote" data-id="Pemutaran memakai tahun snapshot yang benar-benar tersedia, bukan perubahan tahunan buatan." data-en="Playback uses actual available snapshot years, not fabricated annual changes.">Pemutaran memakai tahun snapshot yang benar-benar tersedia, bukan perubahan tahunan buatan.</span>
+            </div>
           </div>
           <div class="timeline-caption" data-id="Pilih abad, lalu pilih tahun di dalam rentang abad tersebut. Peta memakai snapshot historis terdekat yang tersedia; tidak semua tahun memiliki rekonstruksi." data-en="Choose a century, then select a year within it. The map uses the nearest available historical snapshot; not every year has a reconstruction.">Pilih abad, lalu pilih tahun di dalam rentang abad tersebut. Peta memakai snapshot historis terdekat yang tersedia; tidak semua tahun memiliki rekonstruksi.</div>
         </div>
@@ -910,7 +924,7 @@
       if (satelliteLayer) satelliteLayer.show = true;
       centuryDisplay.textContent = centuryText(selectedCentury);
       syncYearRange(Number.isFinite(preferredYear) ? preferredYear : (previousCentury === selectedCentury ? selectedYear : undefined));
-      if (previousCentury !== selectedCentury) clearMapSelectionForTimelineChange();
+      if (previousCentury !== selectedCentury) { stopCenturyPlayback(); clearMapSelectionForTimelineChange(); }
     }
 
     function clearMapSelectionForTimelineChange() {
@@ -952,6 +966,8 @@
     const HISTORICAL_CACHE_LIMIT = 4;
     let historicalRequestId = 0;
     let historicalTimer = null;
+    let centuryPlaybackActive = false;
+    let centuryPlaybackToken = 0;
 
     function historicalTargetYear() {
       return selectedYear;
@@ -1148,6 +1164,71 @@
       if (!Number.isFinite(year)) return;
       window.clearTimeout(historicalTimer);
       historicalTimer = window.setTimeout(() => loadHistoricalSnapshot(year), 450);
+    }
+
+    function stopCenturyPlayback() {
+      centuryPlaybackActive = false;
+      centuryPlaybackToken++;
+      const button = document.getElementById('playCentury');
+      if (button) button.textContent = currentLanguage === 'id' ? 'PUTAR ABAD' : 'PLAY CENTURY';
+      if (button) button.setAttribute('aria-pressed', 'false');
+    }
+
+    async function playSelectedCentury() {
+      if (selectedCentury === 21 || centuryPlaybackActive) return;
+      const token = ++centuryPlaybackToken;
+      centuryPlaybackActive = true;
+      const button = document.getElementById('playCentury');
+      button.textContent = currentLanguage === 'id' ? 'JEDA' : 'PAUSE';
+      button.setAttribute('aria-pressed', 'true');
+      try {
+        if (!historicalYearsPromise) {
+          const params = new URLSearchParams({
+            where: '1=1', outFields: 'Year', returnGeometry: 'false',
+            returnDistinctValues: 'true', orderByFields: 'Year', f: 'json'
+          });
+          historicalYearsPromise = fetch(CLIOPATRIA_QUERY + '?' + params.toString())
+            .then(response => {
+              if (!response.ok) throw new Error('Snapshot index request failed: ' + response.status);
+              return response.json();
+            })
+            .then(data => {
+              if (!Array.isArray(data.features)) throw new Error('Snapshot index has no feature list');
+              return [...new Set(data.features.map(feature => Number(feature.attributes?.Year)).filter(Number.isFinite))].sort((a,b)=>a-b);
+            })
+            .catch(error => { historicalYearsPromise = null; throw error; });
+        }
+        const allYears = await historicalYearsPromise;
+        if (!centuryPlaybackActive || token !== centuryPlaybackToken) return;
+        const bounds = yearBounds(selectedCentury);
+        const sequence = allYears.filter(year => year >= bounds.min && year <= bounds.max);
+        if (!sequence.length) {
+          setHistoricalStatus(currentLanguage === 'id'
+            ? 'TIDAK ADA SNAPSHOT TERSEDIA UNTUK ABAD INI'
+            : 'NO AVAILABLE SNAPSHOTS FOR THIS CENTURY');
+          stopCenturyPlayback();
+          return;
+        }
+        const delay = () => Number(document.getElementById('playbackSpeed').value) || 1400;
+        for (const year of sequence) {
+          if (!centuryPlaybackActive || token !== centuryPlaybackToken || selectedCentury === 21) break;
+          selectedYear = year;
+          yearRange.value = String(year);
+          yearDisplay.textContent = formatYear(year);
+          document.getElementById('periodValue').textContent = formatYear(year);
+          clearMapSelectionForTimelineChange();
+          await loadHistoricalSnapshot(year);
+          if (!centuryPlaybackActive || token !== centuryPlaybackToken) break;
+          await new Promise(resolve => window.setTimeout(resolve, delay()));
+        }
+      } catch (error) {
+        console.error('Century playback failed:', error);
+        setHistoricalStatus(currentLanguage === 'id'
+          ? 'PEMUTARAN GAGAL · PERIKSA KONEKSI DATA'
+          : 'PLAYBACK FAILED · CHECK DATA CONNECTION');
+      } finally {
+        if (token === centuryPlaybackToken) stopCenturyPlayback();
+      }
     }
 
     async function loadHistoricalSnapshot(requestedYear) {
@@ -1863,7 +1944,12 @@
       applyTimelineFilter();
       scheduleHistoricalSnapshot(historicalTargetYear());
     });
+    document.getElementById('playCentury').addEventListener('click', () => {
+      if (centuryPlaybackActive) stopCenturyPlayback();
+      else playSelectedCentury();
+    });
     yearRange.addEventListener('input', () => {
+      stopCenturyPlayback();
       selectedYear = Number(yearRange.value);
       yearDisplay.textContent = formatYear(selectedYear);
       clearMapSelectionForTimelineChange();
@@ -1878,12 +1964,14 @@
       yearRange.dispatchEvent(new Event('input'));
     });
     document.getElementById('previousCentury').addEventListener('click', () => {
+      stopCenturyPlayback();
       range.value = Math.max(0, Number(range.value) - 1);
       updateCentury();
       applyTimelineFilter();
       scheduleHistoricalSnapshot(historicalTargetYear());
     });
     document.getElementById('nextCentury').addEventListener('click', () => {
+      stopCenturyPlayback();
       range.value = Math.min(21, Number(range.value) + 1);
       updateCentury();
       applyTimelineFilter();

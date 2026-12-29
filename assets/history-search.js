@@ -231,10 +231,11 @@
   const wd=document.createElement('a');wd.href='https://www.wikidata.org/wiki/'+encodeURIComponent(item.id);wd.target='_blank';wd.rel='noopener noreferrer';wd.textContent=w.source;links.appendChild(wd);
   const articleKey=l==='id'&&entity?.sitelinks?.idwiki?'idwiki':entity?.sitelinks?.enwiki?'enwiki':entity?.sitelinks?.idwiki?'idwiki':null;
   const preferredArticle=articleKey?entity.sitelinks[articleKey]:null;
-  if(preferredArticle?.title){
-   const articleLanguage=articleKey==='idwiki'?'id':'en';
+  const articleTitle=preferredArticle?.title||item.label;
+  if(articleTitle){
+   const articleLanguage=articleKey?(articleKey==='idwiki'?'id':'en'):l;
    const a=document.createElement('a');
-   a.href='reader.html?lang='+articleLanguage+'&title='+encodeURIComponent(preferredArticle.title)+'&from='+encodeURIComponent(item.label||item.id);
+   a.href='reader.html?lang='+articleLanguage+'&title='+encodeURIComponent(articleTitle)+'&from='+encodeURIComponent(item.label||item.id);
    a.textContent=w.article;
    links.appendChild(a);
   }

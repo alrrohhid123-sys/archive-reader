@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f3ee">
+<title>Archive Reader — Article</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/interface.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
+<script defer src="assets/reader.js"></script>
+</head>
+<body class="reader-body">
+<div class="reader-shell">
+<header class="reader-header">
+<a class="reader-brand" href="index.html#atlas"><img src="assets/archive-figure-emblem.svg" alt=""><span><strong>Archive Reader</strong><small>A GLOBAL HISTORICAL ATLAS</small></span></a>
+<a class="reader-back" href="index.html#search">← <span>Back to atlas</span></a>
+</header>
+<main class="reader-main">
+<div class="reader-kicker" id="readerKicker">ARCHIVE READER · ENCYCLOPEDIA</div>
+<h1 id="readerTitle">Loading article…</h1>
+<div class="reader-meta" id="readerMeta"></div>
+<div class="reader-layout">
+<aside class="reader-aside">
+<div class="reader-aside-title">IN THIS ARTICLE</div>
+<nav id="readerContents" aria-label="Article contents"><span>Loading contents…</span></nav>
+<div class="reader-source-card" id="readerSourceCard"></div>
+</aside>
+<article class="reader-article" id="readerArticle" aria-live="polite">
+<div class="reader-loading"><span class="reader-spinner"></span><p>Preparing the article for reading…</p></div>
+</article>
+</div>
+</main>
+<footer class="reader-footer"><span>ARCHIVE READER · AN ARCHIVE FIGURE PROJECT</span><span>Content is reproduced from its attributed source.</span></footer>
+</div>
+</body>
+</html>

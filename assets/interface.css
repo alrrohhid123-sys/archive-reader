@@ -570,3 +570,95 @@ body.globe-focus-mode{
     grid-template-columns:1fr!important;gap:9px!important;
   }
 }
+
+
+/* Compact, single-line timeline centered in the focus toolbar gap. */
+body.globe-focus-mode .atlas-page .atlas-card > .timeline {
+  position: absolute !important;
+  z-index: 30 !important;
+  top: 16px !important;
+  left: calc(50% - 48px) !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(430px, calc(100vw - 620px)) !important;
+  min-width: 320px !important;
+  max-width: 430px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 14px !important;
+  overflow: visible !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .timeline-head,
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .year-timeline-head {
+  display: none !important;
+}
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .timeline-controls,
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .year-controls {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .year-timeline {
+  display: block !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .timeline-controls button,
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .year-controls button {
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  border: 1px solid rgba(255,255,255,.28) !important;
+  border-radius: 50% !important;
+  background: rgba(255,255,255,.08) !important;
+  color: #fff !important;
+}
+body.globe-focus-mode .atlas-page .atlas-card > .timeline input[type="range"] {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 14px !important;
+  margin: 0 !important;
+  accent-color: #d1bd91 !important;
+}
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .century-labels,
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .year-range-labels,
+body.globe-focus-mode .atlas-page .atlas-card > .timeline .timeline-caption {
+  display: none !important;
+}
+@media (max-width: 900px) {
+  body.globe-focus-mode .atlas-page .atlas-card > .timeline {
+    top: 70px !important;
+    left: 14px !important;
+    right: 14px !important;
+    transform: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 28px !important;
+  }
+}
+@media (max-width: 520px) {
+  body.globe-focus-mode .atlas-page .atlas-card > .timeline {
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
+    height: 54px !important;
+  }
+}

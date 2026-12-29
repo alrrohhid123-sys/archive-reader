@@ -938,7 +938,7 @@
             if (row.itemDescription?.value) { const p = document.createElement('p'); p.textContent = row.itemDescription.value; item.appendChild(p); }
             if (row.date?.value) {
               const date = document.createElement('div'); date.className = 'nearby-date';
-              const match = row.date.value.match(/([+-]?\\d+)-/);
+              const match = row.date.value.match(/([+-]?\d+)-/);
               date.textContent = match ? (Number(match[1]) <= 0 ? (Math.abs(Number(match[1])) + 1) + (currentLanguage === 'id' ? ' SM' : ' BCE') : match[1] + (currentLanguage === 'id' ? ' M' : ' CE')) : row.date.value;
               item.appendChild(date);
             }

@@ -20,7 +20,7 @@ An interactive, bilingual historical atlas and reading workspace by Archive Figu
 
 | Source | Use | Notes |
 |---|---|---|
-| [Cliopatria v1.2](https://github.com/connorrothschild/cliopatria) | Historical polity boundaries | Reconstructed boundaries are indicative interpretations, not definitive borders. |
+| [Cliopatria v1.2 ArcGIS service](https://services2.arcgis.com/wx8u046p68e0iGuj/arcgis/rest/services/Aligned_Cliopatria_v1_2_WGS84/FeatureServer/0) | Historical polity boundaries | Reconstructed boundaries are indicative interpretations, not definitive borders. |
 | [UNESCO World Heritage List](https://data.unesco.org/explore/dataset/whc001/) | Nearby World Heritage properties | UNESCO DataHub dataset; attribution required. |
 | [US National Register of Historic Places](https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer) | Nearby US listed properties | Public spatial service maintained by the National Park Service. |
 | [National Heritage List for England](https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer) | Listed buildings, scheduled monuments, battlefields, wrecks, and World Heritage sites in England | Historic England spatial service. |

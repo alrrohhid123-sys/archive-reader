@@ -943,7 +943,7 @@
     // Keep the CE century selector and timeline slider in sync.
     document.getElementById('centuryFilter')?.addEventListener('change', (event) => {
       const selected = event.currentTarget.value;
-      if (/^\\d+$/.test(selected)) {
+      if (/^\d+$/.test(selected)) {
         range.value = selected;
         updateCentury();
       }

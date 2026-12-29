@@ -298,10 +298,8 @@
  }
  input.addEventListener('input',()=>{
   searchRequest++;
-  if(!input.value.trim()){
-   currentItems=[];currentEntities={};
-   results.replaceChildren();
-  }
+  currentItems=[];currentEntities={};
+  results.replaceChildren();
  });
  window.addEventListener('archive:language-change',()=>{
   const query=input.value.trim();
@@ -309,6 +307,12 @@
   else renderResults();
  });
  centuryFilter.addEventListener('change',renderResults);
+ window.addEventListener('archive:map-location-selected',()=>{
+  searchRequest++;
+  currentItems=[];currentEntities={};
+  input.value='';
+  results.replaceChildren();
+ });
  form.addEventListener('submit',event=>{
   event.preventDefault();
   const query=input.value.trim();

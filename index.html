@@ -569,6 +569,16 @@
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
 
+
+    .search-results{display:grid;gap:12px;max-width:760px;margin-top:20px}
+    .search-state{color:var(--muted);font:12px/1.6 Arial,sans-serif}
+    .search-result{padding:16px 18px;border:1px solid var(--line);background:var(--paper-light)}
+    .search-result h3{margin:0 0 6px;color:var(--ink);font:19px/1.3 Georgia,serif}
+    .search-result p{margin:0 0 10px;color:var(--muted);font:12px/1.65 Arial,sans-serif}
+    .search-result-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font:10px/1.5 Arial,sans-serif}
+    .search-result a{color:var(--olive-dark);text-decoration:underline;text-underline-offset:3px}
+    .search-result .qid{color:#8b7955;letter-spacing:.08em}
+    @media(max-width:680px){.search-results{gap:9px}.search-result{padding:14px}.search-result h3{font-size:17px}}
   </style>
 </head>
 <body>
@@ -662,6 +672,7 @@
             <input id="searchInput" type="search" placeholder="Cari tokoh, peristiwa, atau peradaban…" aria-label="Search history">
             <button type="submit" data-id="CARI →" data-en="SEARCH →">CARI →</button>
           </form>
+          <div id="searchResults" class="search-results" aria-live="polite"></div>
         </article>
         <article class="info-card" id="archive">
           <div class="eyebrow" data-id="ARSIP" data-en="ARCHIVE">ARSIP</div>
@@ -678,6 +689,7 @@
   </div>
 
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.125/Build/Cesium/Cesium.js"></script>
+  <script src="assets/history-search.js"></script>
   <script>
     let viewer = null;
     let selectedMarker = null;
@@ -911,13 +923,21 @@
       updateCentury();
     });
 
-    document.getElementById('searchForm').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const query = document.getElementById('searchInput').value.trim();
-      if (!query) return;
-      alert(currentLanguage === 'id'
-        ? `Pencarian “${query}” akan aktif setelah integrasi mesin data sejarah.`
-        : `Search for “${query}” will be enabled after the historical data engine is integrated.`);
+    // Search behavior is implemented in assets/history-search.js.
+    window.addEventListener('archive:focus-coordinate', (event) => {
+      const { lat, lng, title } = event.detail || {};
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !viewer) return;
+      if (selectedMarker) viewer.entities.remove(selectedMarker);
+      selectedMarker = viewer.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(lng, lat),
+        point: { pixelSize: 11, color: Cesium.Color.fromCssColorString('#a88d5d'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+      });
+      document.getElementById('locationTitle').textContent = title || (currentLanguage === 'id' ? 'Lokasi ditemukan' : 'Location found');
+      document.getElementById('locationDescription').textContent = currentLanguage === 'id'
+        ? 'Koordinat berasal dari entri Wikidata. Periksa sumber rujukan sebelum menggunakannya sebagai fakta sejarah.'
+        : 'Coordinates are from a Wikidata entry. Check cited references before treating them as historical fact.';
+      document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
+      viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, 1800000), duration: 1.4 });
     });
 
     document.getElementById('year').textContent = new Date().getFullYear();

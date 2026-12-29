@@ -1894,7 +1894,7 @@
       if (timeline && timeline.parentNode) timeline.parentNode.insertBefore(timelineHome, timeline);
       const setGlobeFocus = (enabled) => {
         document.body.classList.toggle('globe-focus-mode', enabled);
-        if (enabled && timeline && atlasTop) atlasTop.appendChild(timeline);
+        if (enabled && timeline && atlasTop) atlasTop.insertBefore(timeline, atlasTop.querySelector('.map-tools'));
         else if (!enabled && timeline && timelineHome.parentNode) timelineHome.parentNode.insertBefore(timeline, timelineHome.nextSibling);
         focusGlobeButton.setAttribute('aria-pressed', String(enabled));
         focusGlobeButton.textContent = enabled

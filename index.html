@@ -1318,14 +1318,14 @@
           // Fetch up to four geometry batches concurrently instead of waiting for each batch sequentially.
           const batches = [];
           // ArcGIS accepts larger objectId lists; fewer requests reduce per-snapshot latency.
-          const batchSize = 750;
+          const batchSize = 150;
           for (let offset = 0; offset < objectIds.length; offset += batchSize) {
             batches.push(objectIds.slice(offset, offset + batchSize));
           }
           const features = [];
-          for (let offset = 0; offset < batches.length; offset += 8) {
+          for (let offset = 0; offset < batches.length; offset += 6) {
             if (requestId !== historicalRequestId) return;
-            const chunk = await Promise.all(batches.slice(offset, offset + 8).map(async ids => {
+            const chunk = await Promise.all(batches.slice(offset, offset + 6).map(async ids => {
               const params = new URLSearchParams({
                 objectIds: ids.join(','),
                 outFields: 'Name,Year,Color,Type',

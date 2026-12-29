@@ -1888,8 +1888,14 @@
       document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
 
       const focusGlobeButton = document.getElementById('focusGlobe');
+      const timeline = document.getElementById('timeline');
+      const atlasTop = document.querySelector('.atlas-page .atlas-top');
+      const timelineHome = document.createComment('timeline original position');
+      if (timeline && timeline.parentNode) timeline.parentNode.insertBefore(timelineHome, timeline);
       const setGlobeFocus = (enabled) => {
         document.body.classList.toggle('globe-focus-mode', enabled);
+        if (enabled && timeline && atlasTop) atlasTop.appendChild(timeline);
+        else if (!enabled && timeline && timelineHome.parentNode) timelineHome.parentNode.insertBefore(timeline, timelineHome.nextSibling);
         focusGlobeButton.setAttribute('aria-pressed', String(enabled));
         focusGlobeButton.textContent = enabled
           ? (currentLanguage === 'id' ? 'KELUAR FOKUS' : 'EXIT FOCUS')
@@ -1899,8 +1905,6 @@
           if (viewer && !viewer.isDestroyed()) viewer.scene.requestRender();
         });
       };
-      const compactTimeline = document.getElementById('timeline');
-      if (compactTimeline) compactTimeline.appendChild(focusGlobeButton);
       focusGlobeButton.addEventListener('click', () => {
         setGlobeFocus(!document.body.classList.contains('globe-focus-mode'));
       });

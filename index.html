@@ -1064,17 +1064,12 @@
         list.appendChild(loading);
         count.textContent = '…';
         try {
-          const reverseUrl = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&zoom=10&accept-language=' + (currentLanguage === 'id' ? 'id' : 'en');
-          const placeResponse = await fetch(reverseUrl);
-          if (!placeResponse.ok) throw new Error('Place lookup unavailable');
-          const place = await placeResponse.json();
-          if (requestId !== locationRequest) return;
-          if (place.display_name) {
-            document.getElementById('locationTitle').textContent = place.name || place.display_name.split(',')[0];
-            document.getElementById('locationDescription').textContent = place.display_name;
-          }
           const point = 'Point(' + lng + ' ' + lat + ')';
-          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" . } ?item (wdt:P571|wdt:P580|wdt:P585|wdt:P569) ?date . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY DESC(?sitelinks) LIMIT 8';
+          document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Menelusuri catatan sejarah' : 'Searching historical records';
+          document.getElementById('locationDescription').textContent = currentLanguage === 'id'
+            ? 'Hasil dibatasi pada situs arkeologi, permukiman kuno, bangunan bersejarah, kerajaan, peradaban, peperangan, dan peristiwa sejarah.'
+            : 'Results are limited to archaeological sites, ancient settlements, historic buildings, kingdoms, civilizations, conflicts, and historical events.';
+          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" . } ?item wdt:P31/wdt:P279* ?historicalType . VALUES ?historicalType { wd:Q839954 wd:Q15661340 wd:Q17334923 wd:Q23413 wd:Q24354 wd:Q178561 wd:Q198 wd:Q48349 wd:Q417175 wd:Q3024240 wd:Q28171280 } ?item (wdt:P571|wdt:P580|wdt:P585) ?date . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY DESC(?sitelinks) LIMIT 8';
           const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
           const response = await fetch(endpoint, { headers: { 'Accept': 'application/sparql-results+json' } });
           if (!response.ok) throw new Error('Historical lookup unavailable');
@@ -1086,7 +1081,7 @@
           if (!rows.length) {
             const empty = document.createElement('p');
             empty.className = 'nearby-empty';
-            empty.textContent = currentLanguage === 'id' ? 'Belum ditemukan catatan bertanggal dalam radius 10 km.' : 'No dated records found within 10 km.';
+            empty.textContent = currentLanguage === 'id' ? 'Belum ditemukan situs atau catatan sejarah yang cocok dalam radius 10 km. Titik ini tidak menampilkan tempat modern.' : 'No matching historical sites or records were found within 10 km. Modern facilities are not shown.';
             list.appendChild(empty);
             return;
           }
@@ -1111,7 +1106,7 @@
           console.error('Nearby historical lookup failed:', error);
           count.textContent = '—'; list.replaceChildren();
           const note = document.createElement('p'); note.className = 'nearby-empty';
-          note.textContent = currentLanguage === 'id' ? 'Data lokasi atau arsip sekitar gagal dimuat. Coba lagi beberapa saat.' : 'Nearby place or archive data could not be loaded. Please try again shortly.';
+          note.textContent = currentLanguage === 'id' ? 'Arsip sejarah di sekitar titik gagal dimuat. Coba lagi beberapa saat.' : 'Nearby historical records could not be loaded. Please try again shortly.';
           list.appendChild(note);
         }
       }

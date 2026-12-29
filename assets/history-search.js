@@ -23,7 +23,7 @@
  }
  function entityYears(entity){
   const claims=entity?.claims||{};
-  const years=['P571','P569','P580','P585','P582'].flatMap(property=>
+  const years=['P571','P569','P570','P576','P580','P585','P582'].flatMap(property=>
    (claims[property]||[]).map(statement=>{
     const time=statement?.mainsnak?.datavalue?.value?.time;
     const match=time?.match(/([+-])(\d+)-/);
@@ -60,9 +60,12 @@
   let start,end;
   if(selected==='bce'){start=-Infinity;end=0;}
   else {const century=Number(selected);start=(century-1)*100+1;end=century*100;}
-  const starts=values('P580'),ends=values('P582');
-  if(starts.length&&ends.length&&starts.some(a=>ends.some(b=>a<=end&&b>=start)))return true;
-  return ['P571','P569','P580','P585','P582'].some(property=>
+  const intervals=[['P569','P570'],['P571','P576'],['P580','P582']];
+  if(intervals.some(([startProperty,endProperty])=>{
+   const starts=values(startProperty),ends=values(endProperty);
+   return starts.some(a=>ends.some(b=>a<=end&&b>=start));
+  }))return true;
+  return ['P569','P570','P571','P576','P580','P585','P582'].some(property=>
    values(property).some(year=>year>=start&&year<=end)
   );
  }

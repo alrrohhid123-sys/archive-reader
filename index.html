@@ -866,19 +866,39 @@
         const snapshotYear = years.reduce((best, year) =>
           Math.abs(year - requestedYear) < Math.abs(best - requestedYear) ? year : best, years[0]);
 
-        const params = new URLSearchParams({
+        const idParams = new URLSearchParams({
           where: 'Year=' + snapshotYear,
-          outFields: 'Name,Year,Color,Type',
-          returnGeometry: 'true',
-          outSR: '4326',
-          f: 'geojson',
-          resultRecordCount: '1000'
+          returnIdsOnly: 'true',
+          f: 'json'
         });
-        const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString());
-        if (!response.ok) throw new Error('Historical geometry request failed: ' + response.status);
-        const geojson = await response.json();
+        const idResponse = await fetch(CLIOPATRIA_QUERY + '?' + idParams.toString());
+        if (!idResponse.ok) throw new Error('Historical feature index request failed: ' + idResponse.status);
+        const idData = await idResponse.json();
+        if (idData.error) throw new Error(idData.error.message || 'Historical feature index returned an error');
+        const objectIds = Array.isArray(idData.objectIds) ? idData.objectIds : [];
+        if (!objectIds.length) throw new Error('No historical polygons found for snapshot year ' + snapshotYear);
+
+        // Fetch geometry in small batches to avoid ArcGIS transfer limits.
+        const features = [];
+        for (let offset = 0; offset < objectIds.length; offset += 100) {
+          if (requestId !== historicalRequestId) return;
+          const params = new URLSearchParams({
+            objectIds: objectIds.slice(offset, offset + 100).join(','),
+            outFields: 'Name,Year,Color,Type',
+            returnGeometry: 'true',
+            outSR: '4326',
+            f: 'geojson'
+          });
+          const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString());
+          if (!response.ok) throw new Error('Historical geometry request failed: ' + response.status);
+          const batch = await response.json();
+          if (batch.error) throw new Error(batch.error.message || 'Historical geometry batch returned an error');
+          if (!Array.isArray(batch.features)) throw new Error('GeoJSON response has no feature list');
+          features.push(...batch.features);
+        }
         if (requestId !== historicalRequestId) return;
-        if (!Array.isArray(geojson.features)) throw new Error('GeoJSON response has no features');
+        if (!features.length) throw new Error('Historical snapshot contains no polygon geometry');
+        const geojson = { type: 'FeatureCollection', features };
         const dataSource = await Cesium.GeoJsonDataSource.load(geojson, {
           clampToGround: true,
           stroke: Cesium.Color.fromCssColorString('#4d5948'),

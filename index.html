@@ -1060,16 +1060,16 @@
         list.replaceChildren();
         const loading = document.createElement('p');
         loading.className = 'nearby-empty';
-        loading.textContent = currentLanguage === 'id' ? 'Menelusuri arsip di sekitar titik…' : 'Searching nearby records…';
+        loading.textContent = currentLanguage === 'id' ? 'Memeriksa situs dengan penetapan warisan resmi…' : 'Checking officially designated heritage sites…';
         list.appendChild(loading);
         count.textContent = '…';
         try {
           const point = 'Point(' + lng + ' ' + lat + ')';
           document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Menelusuri catatan sejarah' : 'Searching historical records';
           document.getElementById('locationDescription').textContent = currentLanguage === 'id'
-            ? 'Hasil dibatasi pada situs arkeologi, permukiman kuno, bangunan bersejarah, kerajaan, peradaban, peperangan, dan peristiwa sejarah.'
-            : 'Results are limited to archaeological sites, ancient settlements, historic buildings, kingdoms, civilizations, conflicts, and historical events.';
-          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" . } ?item wdt:P31/wdt:P279* ?historicalType . VALUES ?historicalType { wd:Q839954 wd:Q15661340 wd:Q17334923 wd:Q23413 wd:Q24354 wd:Q178561 wd:Q198 wd:Q48349 wd:Q417175 wd:Q3024240 wd:Q28171280 } ?item (wdt:P571|wdt:P580|wdt:P585) ?date . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY DESC(?sitelinks) LIMIT 8';
+            ? 'Hanya lokasi yang memiliki penetapan warisan budaya atau sejarah resmi yang tercatat di Wikidata yang ditampilkan.'
+            : 'Only locations with an official cultural or historical heritage designation recorded in Wikidata are shown.';
+          const query = 'SELECT ?item ?itemLabel ?itemDescription ?date ?designationLabel WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" . } ?item wdt:P1435 ?designation . ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } ORDER BY DESC(?sitelinks) LIMIT 8';
           const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
           const response = await fetch(endpoint, { headers: { 'Accept': 'application/sparql-results+json' } });
           if (!response.ok) throw new Error('Historical lookup unavailable');
@@ -1081,7 +1081,7 @@
           if (!rows.length) {
             const empty = document.createElement('p');
             empty.className = 'nearby-empty';
-            empty.textContent = currentLanguage === 'id' ? 'Belum ditemukan situs atau catatan sejarah yang cocok dalam radius 10 km. Titik ini tidak menampilkan tempat modern.' : 'No matching historical sites or records were found within 10 km. Modern facilities are not shown.';
+            empty.textContent = currentLanguage === 'id' ? 'Belum ditemukan situs dengan penetapan warisan resmi yang tercatat di Wikidata dalam radius 10 km.' : 'No officially designated heritage sites recorded in Wikidata were found within 10 km.';
             list.appendChild(empty);
             return;
           }

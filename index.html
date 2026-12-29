@@ -719,6 +719,7 @@
             <div class="atlas-meta" data-id="PETA INTERAKTIF · PILIH LOKASI" data-en="INTERACTIVE MAP · SELECT A LOCATION">PETA INTERAKTIF · PILIH LOKASI</div>
           </div>
           <div class="map-tools">
+            <button class="tool-button" id="focusGlobe" type="button" aria-pressed="false" data-id="FOKUS GLOBE" data-en="FOCUS GLOBE">FOKUS GLOBE</button>
             <button class="tool-button" id="resetMap" type="button" data-id="RESET PETA" data-en="RESET MAP">RESET PETA</button>
             <button class="tool-button" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
             <button class="tool-button" id="zoomOut" type="button" aria-label="Zoom out">－</button>
@@ -1886,6 +1887,27 @@
       document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));
       document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
 
+      const focusGlobeButton = document.getElementById('focusGlobe');
+      const setGlobeFocus = (enabled) => {
+        document.body.classList.toggle('globe-focus-mode', enabled);
+        focusGlobeButton.setAttribute('aria-pressed', String(enabled));
+        focusGlobeButton.textContent = enabled
+          ? (currentLanguage === 'id' ? 'KELUAR FOKUS' : 'EXIT FOCUS')
+          : (currentLanguage === 'id' ? 'FOKUS GLOBE' : 'FOCUS GLOBE');
+        requestAnimationFrame(() => {
+          resizeMap();
+          if (viewer && !viewer.isDestroyed()) viewer.scene.requestRender();
+        });
+      };
+      focusGlobeButton.addEventListener('click', () => {
+        setGlobeFocus(!document.body.classList.contains('globe-focus-mode'));
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && document.body.classList.contains('globe-focus-mode')) {
+          setGlobeFocus(false);
+        }
+      });
+
       const resizeMap = () => {
         if (viewer && !viewer.isDestroyed()) viewer.resize();
       };
@@ -1970,6 +1992,7 @@
     });
 
     document.getElementById('languageToggle').addEventListener('click', () => {
+      const focusModeActive = document.body.classList.contains('globe-focus-mode');
       currentLanguage = currentLanguage === 'id' ? 'en' : 'id';
       document.documentElement.lang = currentLanguage;
       document.querySelectorAll('[data-id][data-en]').forEach(el => {
@@ -1981,6 +2004,8 @@
       if (!selectedMarker) resetLocationPanel();
       else document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
       updateCentury();
+      const focusButton = document.getElementById('focusGlobe');
+      if (focusButton) focusButton.textContent = focusModeActive ? (currentLanguage === 'id' ? 'KELUAR FOKUS' : 'EXIT FOCUS') : (currentLanguage === 'id' ? 'FOKUS GLOBE' : 'FOCUS GLOBE');
       window.dispatchEvent(new Event('archive:language-change'));
     });
 

@@ -977,7 +977,7 @@
         }
         locationRequest++;
         document.getElementById("nearbyCount").textContent = "—";
-        document.getElementById("nearbyHistory").innerHTML = '<p class="nearby-empty">Klik globe untuk menelusuri catatan sejarah di sekitar titik.</p>';
+        document.getElementById("nearbyHistory").innerHTML = '<p class="nearby-empty">' + (currentLanguage === 'id' ? 'Klik globe untuk menelusuri catatan sejarah di sekitar titik.' : 'Click the globe to explore historical records near the selected point.') + '</p>';
         resetLocationPanel();
       });
       document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));

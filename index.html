@@ -1505,6 +1505,8 @@
         selectedMarker = viewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(lng, lat), point: { pixelSize: 10, color: Cesium.Color.fromCssColorString('#a58b57'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
         document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Memuat lokasi…' : 'Loading location…';
         document.getElementById('locationDescription').textContent = currentLanguage === 'id' ? 'Mengidentifikasi tempat dan menelusuri catatan sejarah di sekitarnya.' : 'Identifying the place and searching nearby historical records.';
+        const coordinateLabel = document.getElementById('coordinateLabel');
+        if (coordinateLabel) coordinateLabel.textContent = currentLanguage === 'id' ? 'Koordinat' : 'Coordinates';
         document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
         document.getElementById('periodValue').textContent = currentLanguage === 'id' ? 'Belum ditentukan' : 'Not determined';
         loadNearbyHistory(lat, lng);

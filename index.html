@@ -879,6 +879,29 @@
           entity.polygon.material = fillColor;
           entity.polygon.outline = true;
           entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#263328').withAlpha(0.8);
+
+          // Place the polity's historical name near the center of its polygon.
+          const rawName = entity.properties?.Name?.getValue?.();
+          const historicalName = typeof rawName === 'string' ? rawName.trim() : '';
+          const hierarchy = entity.polygon.hierarchy?.getValue?.(Cesium.JulianDate.now());
+          if (historicalName && hierarchy?.positions?.length) {
+            const center = Cesium.BoundingSphere.fromPoints(hierarchy.positions).center;
+            entity.position = center;
+            entity.label = new Cesium.LabelGraphics({
+              text: historicalName,
+              font: '11px sans-serif',
+              style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+              fillColor: Cesium.Color.fromCssColorString('#fff8e8'),
+              outlineColor: Cesium.Color.fromCssColorString('#263328'),
+              outlineWidth: 2,
+              showBackground: true,
+              backgroundColor: Cesium.Color.fromCssColorString('#263328').withAlpha(0.72),
+              backgroundPadding: new Cesium.Cartesian2(5, 3),
+              scaleByDistance: new Cesium.NearFarScalar(1500000, 1, 9000000, 0.45),
+              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 11000000),
+              disableDepthTestDistance: 500000
+            });
+          }
         });
         viewer.dataSources.add(dataSource);
         const previous = historicalDataSource;
@@ -978,21 +1001,8 @@
         addFallbackMap('Layanan Esri gagal dihubungi.');
       }
 
-      try {
-        const referenceProvider = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
-          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer'
-        );
-        const referenceLayer = viewer.imageryLayers.addImageryProvider(referenceProvider);
-        referenceLayer.alpha = 1;
-        if (referenceProvider.errorEvent) {
-          referenceProvider.errorEvent.addEventListener(() => {
-            setMapStatus('Lapisan nama tempat dan batas wilayah gagal dimuat. Citra dasar tetap dapat digunakan.');
-          });
-        }
-      } catch (error) {
-        console.error('Gagal memuat lapisan referensi Esri:', error);
-        setMapStatus('Citra dasar tersedia, tetapi lapisan nama tempat dan batas wilayah gagal dimuat.');
-      }
+      // Modern Esri place labels are intentionally omitted. Historical names
+      // are supplied by the selected Cliopatria snapshot instead.
 
       let locationRequest = 0;
       async function loadNearbyHistory(lat, lng) {

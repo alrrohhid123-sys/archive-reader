@@ -578,6 +578,12 @@
     .search-result-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font:10px/1.5 Arial,sans-serif}
     .search-result a{color:var(--olive-dark);text-decoration:underline;text-underline-offset:3px}
     .search-result .qid{color:#8b7955;letter-spacing:.08em}
+    .search-filter-row{display:flex;align-items:center;gap:14px;max-width:500px;margin:16px 0 8px}
+    .search-filter-row label{color:var(--muted);font-size:9px;letter-spacing:.14em;white-space:nowrap}
+    .search-filter-row select{min-width:0;flex:1;border:1px solid var(--line);border-radius:2px;background:var(--paper-light);color:var(--ink);padding:10px 12px;font:12px Arial,sans-serif}
+    .search-filter-row select:focus-visible{outline:2px solid #9a8458;outline-offset:3px}
+    @media(max-width:680px){.search-filter-row{align-items:flex-start;flex-direction:column;gap:7px}.search-filter-row select{width:100%}}
+
     @media(max-width:680px){.search-results{gap:9px}.search-result{padding:14px}.search-result h3{font-size:17px}}
   </style>
 </head>
@@ -672,6 +678,34 @@
             <input id="searchInput" type="search" placeholder="Cari tokoh, peristiwa, atau peradaban…" aria-label="Search history">
             <button type="submit" data-id="CARI →" data-en="SEARCH →">CARI →</button>
           </form>
+          <div class="search-filter-row">
+            <label for="centuryFilter" data-id="SARING PERIODE" data-en="FILTER PERIOD">SARING PERIODE</label>
+            <select id="centuryFilter" aria-label="Filter search results by century">
+              <option value="all" data-id="Semua abad" data-en="All centuries">Semua abad</option>
+              <option value="bce" data-id="Sebelum Masehi" data-en="Before Common Era">Sebelum Masehi</option>
+              <option value="1" data-id="Abad ke-1" data-en="1st century">Abad ke-1</option>
+              <option value="2" data-id="Abad ke-2" data-en="2nd century">Abad ke-2</option>
+              <option value="3" data-id="Abad ke-3" data-en="3rd century">Abad ke-3</option>
+              <option value="4" data-id="Abad ke-4" data-en="4th century">Abad ke-4</option>
+              <option value="5" data-id="Abad ke-5" data-en="5th century">Abad ke-5</option>
+              <option value="6" data-id="Abad ke-6" data-en="6th century">Abad ke-6</option>
+              <option value="7" data-id="Abad ke-7" data-en="7th century">Abad ke-7</option>
+              <option value="8" data-id="Abad ke-8" data-en="8th century">Abad ke-8</option>
+              <option value="9" data-id="Abad ke-9" data-en="9th century">Abad ke-9</option>
+              <option value="10" data-id="Abad ke-10" data-en="10th century">Abad ke-10</option>
+              <option value="11" data-id="Abad ke-11" data-en="11th century">Abad ke-11</option>
+              <option value="12" data-id="Abad ke-12" data-en="12th century">Abad ke-12</option>
+              <option value="13" data-id="Abad ke-13" data-en="13th century">Abad ke-13</option>
+              <option value="14" data-id="Abad ke-14" data-en="14th century">Abad ke-14</option>
+              <option value="15" data-id="Abad ke-15" data-en="15th century">Abad ke-15</option>
+              <option value="16" data-id="Abad ke-16" data-en="16th century">Abad ke-16</option>
+              <option value="17" data-id="Abad ke-17" data-en="17th century">Abad ke-17</option>
+              <option value="18" data-id="Abad ke-18" data-en="18th century">Abad ke-18</option>
+              <option value="19" data-id="Abad ke-19" data-en="19th century">Abad ke-19</option>
+              <option value="20" data-id="Abad ke-20" data-en="20th century">Abad ke-20</option>
+              <option value="21" data-id="Abad ke-21" data-en="21th century">Abad ke-21</option>
+            </select>
+          </div>
           <div id="searchResults" class="search-results" aria-live="polite"></div>
         </article>
         <article class="info-card" id="archive">

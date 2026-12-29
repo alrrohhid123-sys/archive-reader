@@ -1258,6 +1258,54 @@
             }
           },
           {
+            name: 'Antiquities and Monuments Office — Taiwan',
+            run: async () => {
+              if (!window.archiveTaiwanHeritagePromise) {
+                window.archiveTaiwanHeritagePromise = fetch('https://data.boch.gov.tw/opendata/v2/assetsCase/1.1.json', {
+                  headers: { Accept: 'application/json' }
+                }).then(response => {
+                  if (!response.ok) throw new Error('Taiwan heritage dataset failed: ' + response.status);
+                  return response.json();
+                }).then(payload => {
+                  const records = Array.isArray(payload) ? payload
+                    : Array.isArray(payload.data) ? payload.data
+                    : Array.isArray(payload.records) ? payload.records
+                    : Array.isArray(payload.result) ? payload.result
+                    : Array.isArray(payload.items) ? payload.items : [];
+                  if (!records.length) throw new Error('Taiwan heritage dataset returned no recognizable records');
+                  return records;
+                }).catch(error => {
+                  window.archiveTaiwanHeritagePromise = null;
+                  throw error;
+                });
+              }
+              const records = await window.archiveTaiwanHeritagePromise;
+              return records.map(record => {
+                const pLat = Number(record.latitude), pLng = Number(record.longitude);
+                const name = record.caseName || record.name || record.title;
+                if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLng)) return null;
+                const distanceKm = nearbyDistanceKm(lat, lng, pLat, pLng);
+                if (distanceKm > 20) return null;
+                const address = Array.isArray(record.addresses)
+                  ? record.addresses.map(item => typeof item === 'string' ? item : (item.address || item.name || '')).filter(Boolean).join(' · ')
+                  : (typeof record.addresses === 'string' ? record.addresses : '');
+                let sourceUrl = record.caseUrl || 'https://data.boch.gov.tw/';
+                try { sourceUrl = new URL(sourceUrl, 'https://data.boch.gov.tw/').href; } catch { sourceUrl = 'https://data.boch.gov.tw/'; }
+                return {
+                  name: String(name).trim(),
+                  description: address,
+                  designation: record.assetsClassifyName || record.assetsTypes || 'Antiquities and Monuments Office dataset',
+                  source: 'Antiquities and Monuments Office — Taiwan',
+                  sourceUrl,
+                  distanceKm,
+                  lat: pLat,
+                  lng: pLng,
+                  id: record.caseId || ''
+                };
+              }).filter(Boolean);
+            }
+          },
+          {
             name: 'Wikidata',
             run: async () => {
               const point = 'Point(' + lng + ' ' + lat + ')';

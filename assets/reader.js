@@ -21,7 +21,7 @@
  document.getElementById('readerKicker').textContent=lang==='id'?'ARSIP READER · ENSIKLOPEDIA':'ARCHIVE READER · ENCYCLOPEDIA';
  if(from)metaNode.textContent=(lang==='id'?'Ditemukan melalui: ':'DISCOVERED THROUGH: ')+from;
  const original='https://'+lang+'.wikipedia.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_'));
- sourceNode.innerHTML='<strong>'+text.source+'</strong><p>Wikipedia · '+lang.toUpperCase()+'</p><a href="'+original+'" target="_blank" rel="noopener noreferrer">'+(lang==='id'?'Buka halaman asli ↗':'Open original page ↗')+'</a><small>'+text.license+'</small>';
+ sourceNode.innerHTML='<strong>'+text.source+'</strong><p>Wikipedia · '+lang.toUpperCase()+'</p><a href="'+original+'" target="_blank" rel="noopener noreferrer">'+(lang==='id'?'Buka halaman asli ↗':'Open original page ↗')+'</a><small>'+text.license+' <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</small>';
  const endpoint='https://'+lang+'.wikipedia.org/api/rest_v1/page/html/'+encodeURIComponent(title.replace(/ /g,'_'));
  fetch(endpoint,{headers:{Accept:'text/html'}}).then(response=>{
   if(!response.ok)throw new Error('HTTP '+response.status);

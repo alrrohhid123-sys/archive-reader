@@ -918,14 +918,26 @@
       setMapStatus('Globe gagal dimuat. Muat ulang halaman setelah memeriksa koneksi internet.');
     });
 
-    range.addEventListener('input', updateCentury);
+    function applyTimelineFilter() {
+      const filter = document.getElementById('centuryFilter');
+      if (!filter) return;
+      filter.value = String(range.value);
+      filter.dispatchEvent(new Event('change'));
+    }
+
+    range.addEventListener('input', () => {
+      updateCentury();
+      applyTimelineFilter();
+    });
     document.getElementById('previousCentury').addEventListener('click', () => {
       range.value = Math.max(1, Number(range.value) - 1);
       updateCentury();
+      applyTimelineFilter();
     });
     document.getElementById('nextCentury').addEventListener('click', () => {
       range.value = Math.min(21, Number(range.value) + 1);
       updateCentury();
+      applyTimelineFilter();
     });
 
     const menuToggle = document.getElementById('menuToggle');

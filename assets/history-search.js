@@ -55,6 +55,32 @@
   const loc=document.createElement('span');loc.textContent=coords?w.coordinates+': '+coords.lat.toFixed(3)+', '+coords.lng.toFixed(3):w.none;meta.appendChild(loc);
   if(y!==null){const date=document.createElement('span');date.textContent=w.period+': '+(y<0?Math.abs(y)+(l==='id'?' SM':' BCE'):y+(l==='id'?' M':' CE'));meta.appendChild(date);}
   card.appendChild(meta);
+
+  const statements=Object.values(claims).flat();
+  const referenceCount=statements.reduce((total,statement)=>total+(statement.references?.length||0),0);
+  const referenceUrls=[...new Set(statements.flatMap(statement=>(statement.references||[]).flatMap(reference=>{
+   const value=reference.snaks?.P854?.[0]?.datavalue?.value;
+   if(typeof value!=='string')return [];
+   try{const url=new URL(value);return url.protocol==='https:'?[url.href]:[];}catch{return [];}
+  })))].slice(0,3);
+  const sourceBox=document.createElement('div');sourceBox.className='search-sources';
+  const sourceLabel=document.createElement('span');
+  sourceLabel.textContent=l==='id'?referenceCount+' rujukan tercatat di Wikidata':referenceCount+' references recorded in Wikidata';
+  sourceBox.appendChild(sourceLabel);
+  if(referenceUrls.length){
+   const sourceLinks=document.createElement('div');sourceLinks.className='search-source-links';
+   referenceUrls.forEach((url,index)=>{
+    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+    link.textContent=(l==='id'?'Sumber ':'Source ')+(index+1);sourceLinks.appendChild(link);
+   });
+   sourceBox.appendChild(sourceLinks);
+  }else{
+   const note=document.createElement('span');
+   note.textContent=l==='id'?'Tautan sumber eksternal tidak tersedia pada data ini.':'No external source URL is available in this record.';
+   sourceBox.appendChild(note);
+  }
+  card.appendChild(sourceBox);
+
   const links=document.createElement('div');links.className='search-result-meta';links.style.marginTop='11px';
   const wd=document.createElement('a');wd.href='https://www.wikidata.org/wiki/'+encodeURIComponent(item.id);wd.target='_blank';wd.rel='noopener noreferrer';wd.textContent=w.source;links.appendChild(wd);
   const article=entity?.sitelinks?.idwiki||entity?.sitelinks?.enwiki;

@@ -1,5 +1,23 @@
 (() => {
  const params=new URLSearchParams(location.search);
+ const progressBar=document.getElementById('readerProgressBar');
+ const progressTrack=document.querySelector('.reader-progress');
+ let progressTick=false;
+ const updateReadingProgress=()=>{
+  if(!progressBar||!progressTrack)return;
+  const root=document.documentElement;
+  const max=Math.max(1,root.scrollHeight-window.innerHeight);
+  const percent=Math.max(0,Math.min(100,(window.scrollY/max)*100));
+  progressBar.style.width=percent+'%';
+  progressTrack.setAttribute('aria-valuenow',String(Math.round(percent)));
+  progressTick=false;
+ };
+ window.addEventListener('scroll',()=>{
+  if(!progressTick){progressTick=true;window.requestAnimationFrame(updateReadingProgress);}
+ },{passive:true});
+ window.addEventListener('resize',updateReadingProgress,{passive:true});
+ updateReadingProgress();
+
  const lang=(params.get('lang')||'en').toLowerCase()==='id'?'id':'en';
  const title=params.get('title')||'';
  const from=params.get('from')||'';
@@ -52,6 +70,7 @@
    contentsNode.append(link);
   });
   articleNode.querySelectorAll('table').forEach(table=>table.classList.add('reader-table'));
+  updateReadingProgress();
  }).catch(error=>{
   console.error('Archive Reader article:',error);
   articleNode.innerHTML='<div class="reader-error"><h2>'+(lang==='id'?'Artikel tidak tersedia':'Article unavailable')+'</h2><p>'+text.error+'</p><a href="'+original+'" target="_blank" rel="noopener noreferrer">'+(lang==='id'?'Buka sumber asli':'Open original source')+' ↗</a></div>';

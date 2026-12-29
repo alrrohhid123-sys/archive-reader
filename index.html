@@ -2188,6 +2188,8 @@
     const pageViews={atlas:document.getElementById('atlasPage'),search:document.getElementById('searchPage'),archive:document.getElementById('archivePage')};
     function showPage(page,writeHistory=false){
       const active=pageViews[page]?page:'atlas';
+      // Focus mode belongs only to the Atlas workspace; never let its body-level styles leak into other pages.
+      if(active!=='atlas'&&document.body.classList.contains('globe-focus-mode'))setGlobeFocus(false);
       Object.entries(pageViews).forEach(([key,node])=>{node.hidden=key!==active;});
       document.querySelectorAll('[data-page-link]').forEach(link=>{
         const selected=link.dataset.pageLink===active;

@@ -1067,8 +1067,8 @@
           const point = 'Point(' + lng + ' ' + lat + ')';
           document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Menelusuri catatan sejarah' : 'Searching historical records';
           document.getElementById('locationDescription').textContent = currentLanguage === 'id'
-            ? 'Hanya lokasi yang memiliki penetapan warisan budaya atau sejarah resmi yang tercatat di Wikidata yang ditampilkan.'
-            : 'Only locations with an official cultural or historical heritage designation recorded in Wikidata are shown.';
+            ? 'Hanya lokasi dengan penetapan warisan di Wikidata yang memiliki URL rujukan pada domain pemerintah atau UNESCO yang ditampilkan.'
+            : 'Only Wikidata heritage designations carrying a government-domain or UNESCO reference URL are shown.';
           const query = 'SELECT ?item (SAMPLE(?itemLabel) AS ?label) (SAMPLE(?itemDescription) AS ?description) (SAMPLE(?date) AS ?siteDate) (SAMPLE(?designationLabel) AS ?designationName) (SAMPLE(?referenceURL) AS ?sourceURL) (MIN(?distance) AS ?nearestDistance) WHERE { SERVICE wikibase:around { ?item wdt:P625 ?location . bd:serviceParam wikibase:center "' + point + '"^^geo:wktLiteral ; wikibase:radius "10" ; wikibase:distance ?distance . } ?item p:P1435 ?designationStatement . ?designationStatement ps:P1435 ?designation ; prov:wasDerivedFrom ?reference . ?reference pr:P854 ?referenceURL . FILTER(REGEX(LCASE(STR(?referenceURL)), "^https?://([^/]*\\\\.)?(go\\\\.id|gov(\\\\.[a-z]{2,})?|gouv\\\\.[a-z]{2,}|gob\\\\.[a-z]{2,}|gc\\\\.ca|unesco\\\\.org)(/|$)")) ?item wikibase:sitelinks ?sitelinks . OPTIONAL { ?item (wdt:P571|wdt:P585|wdt:P580) ?date . } OPTIONAL { ?item schema:description ?itemDescription . FILTER(LANG(?itemDescription) = "' + currentLanguage + '") } SERVICE wikibase:label { bd:serviceParam wikibase:language "' + currentLanguage + ',en". } } GROUP BY ?item ORDER BY ?nearestDistance LIMIT 5';
           const endpoint = 'https://query.wikidata.org/sparql?query=' + encodeURIComponent(query) + '&format=json';
           const response = await fetch(endpoint, { headers: { 'Accept': 'application/sparql-results+json' } });
@@ -1098,7 +1098,7 @@
           if (!rows.length) {
             const empty = document.createElement('p');
             empty.className = 'nearby-empty';
-            empty.textContent = currentLanguage === 'id' ? 'Belum ditemukan situs dengan penetapan warisan resmi yang tercatat di Wikidata dalam radius 10 km.' : 'No officially designated heritage sites recorded in Wikidata were found within 10 km.';
+            empty.textContent = currentLanguage === 'id' ? 'Belum ditemukan situs dengan rujukan penetapan dari domain pemerintah atau UNESCO yang tercatat di Wikidata dalam radius 10 km.' : 'No sites with government-domain or UNESCO designation references recorded in Wikidata were found within 10 km.';
             list.appendChild(empty);
             return;
           }

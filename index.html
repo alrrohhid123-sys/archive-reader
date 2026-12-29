@@ -1222,6 +1222,37 @@
             }
           },
           {
+            name: 'UNESCO World Heritage List',
+            run: async () => {
+              const endpoint = new URL('https://data.unesco.org/api/explore/v2.1/catalog/datasets/whc001/records/');
+              endpoint.search = new URLSearchParams({
+                lang: 'en',
+                limit: '100',
+                'geofilter.distance': 'geo_point_2d,' + lat + ',' + lng + ',20000'
+              });
+              const response = await fetch(endpoint);
+              if (!response.ok) throw new Error('UNESCO DataHub failed: ' + response.status);
+              const data = await response.json();
+              return (data.results || []).map(record => {
+                const point = record.geo_point_2d;
+                const pLat = Number(point?.lat ?? point?.[0]);
+                const pLng = Number(point?.lon ?? point?.[1]);
+                if (!record.name_en || !Number.isFinite(pLat) || !Number.isFinite(pLng)) return null;
+                return {
+                  name: record.name_en,
+                  description: record.short_description_en || '',
+                  designation: 'UNESCO World Heritage List · ' + (record.id_no || ''),
+                  source: 'UNESCO World Heritage List',
+                  sourceUrl: 'https://whc.unesco.org/en/list/' + encodeURIComponent(record.id_no || ''),
+                  distanceKm: nearbyDistanceKm(lat, lng, pLat, pLng),
+                  lat: pLat,
+                  lng: pLng,
+                  id: record.id_no || record.uuid || ''
+                };
+              }).filter(Boolean);
+            }
+          },
+          {
             name: 'Wikidata',
             run: async () => {
               const point = 'Point(' + lng + ' ' + lat + ')';
@@ -1261,7 +1292,7 @@
         const unique = new Map();
         all.forEach(record => {
           if (!record.name || !Number.isFinite(record.distanceKm) || record.distanceKm > 20) return;
-          const key = record.name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const key = record.name.normalize('NFKD').toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
           if (!key) return;
           const existing = unique.get(key);
           if (!existing) {

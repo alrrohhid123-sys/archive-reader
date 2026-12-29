@@ -225,8 +225,14 @@
 
   const links=document.createElement('div');links.className='search-result-meta';links.style.marginTop='11px';
   const wd=document.createElement('a');wd.href='https://www.wikidata.org/wiki/'+encodeURIComponent(item.id);wd.target='_blank';wd.rel='noopener noreferrer';wd.textContent=w.source;links.appendChild(wd);
-  const article=entity?.sitelinks?.idwiki||entity?.sitelinks?.enwiki;
-  if(article?.url){const a=document.createElement('a');a.href=article.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=w.article;links.appendChild(a);}
+  const preferredArticle=l==='id'?(entity?.sitelinks?.idwiki||entity?.sitelinks?.enwiki):(entity?.sitelinks?.enwiki||entity?.sitelinks?.idwiki);
+  if(preferredArticle?.title){
+   const articleLanguage=preferredArticle.site==='idwiki'?'id':'en';
+   const a=document.createElement('a');
+   a.href='reader.html?lang='+articleLanguage+'&title='+encodeURIComponent(preferredArticle.title)+'&from='+encodeURIComponent(item.label||item.id);
+   a.textContent=w.article;
+   links.appendChild(a);
+  }
   card.appendChild(links);
   const btn=document.createElement('button');btn.type='button';btn.className='tool-button';btn.style.marginTop='12px';
   btn.textContent=l==='id'?'Telusuri pada atlas →':'Explore in atlas →';

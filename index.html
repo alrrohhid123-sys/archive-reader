@@ -1335,7 +1335,7 @@
               if (!response.ok) throw new Error('Wikidata query failed: ' + response.status);
               const data = await response.json();
               return (data.results?.bindings || []).map(row => {
-                const pointMatch = (row.sitePoint?.value || '').match(/Point\\(([-+\\d.]+)\\s+([-+\\d.]+)\\)/);
+                const pointMatch = (row.sitePoint?.value || '').match(/Point\(([-+\d.]+)\s+([-+\d.]+)\)/);
                 return {
                   name: row.label?.value,
                   description: row.description?.value || '',

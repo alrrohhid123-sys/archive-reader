@@ -1899,6 +1899,8 @@
           if (viewer && !viewer.isDestroyed()) viewer.scene.requestRender();
         });
       };
+      const compactTimeline = document.getElementById('timeline');
+      if (compactTimeline) compactTimeline.appendChild(focusGlobeButton);
       focusGlobeButton.addEventListener('click', () => {
         setGlobeFocus(!document.body.classList.contains('globe-focus-mode'));
       });

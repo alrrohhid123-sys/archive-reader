@@ -372,6 +372,203 @@
       *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
 
+  
+    
+    /* Premium editorial redesign — desktop and mobile */
+    :root {
+      --paper: #f4f2eb;
+      --paper-light: #fffefa;
+      --ink: #202820;
+      --muted: #74796f;
+      --line: #dedbd1;
+      --olive: #68745d;
+      --olive-dark: #3c493b;
+      --gold: #a88d5d;
+      --shadow: 0 16px 44px rgba(31, 39, 31, .07);
+    }
+    body { background: var(--paper); color: var(--ink); }
+    .shell { max-width: 1440px; padding: 0 56px; }
+    header {
+      height: 88px; border-bottom: 1px solid #d9d6cb;
+      gap: 24px;
+    }
+    .brand { gap: 14px; }
+    .archive-figure-logo {
+      width: 46px; height: 46px; border: 1px solid #d4cbb7;
+      background: #f8f6ef; padding: 2px;
+    }
+    .brand-divider { height: 36px; background: #d6d2c7; }
+    .brand-name { font: 600 21px/1.1 Georgia, serif; letter-spacing: -.025em; }
+    .brand-sub { margin-top: 6px; font-size: 8px; letter-spacing: .2em; }
+    nav { gap: clamp(16px, 2.5vw, 34px); }
+    nav a { font-size: 9px; letter-spacing: .15em; }
+    .header-actions { gap: 12px; }
+    .language {
+      border: 1px solid #d4d1c6; border-radius: 2px;
+      background: #fbfaf5; padding: 10px 13px; font-size: 9px;
+    }
+    .intro {
+      padding: 76px 0 48px; align-items: end;
+      border-bottom: 1px solid #e2dfd5; margin-bottom: 28px;
+    }
+    .project-credit { margin-bottom: 18px; color: #8d774e; font-size: 8px; letter-spacing: .25em; }
+    .intro .eyebrow:not(.project-credit) { font-size: 9px; letter-spacing: .24em; }
+    h1 {
+      max-width: 760px; margin: 18px 0 18px;
+      color: #222a23; font: 400 clamp(42px, 5vw, 68px)/1.02 Georgia, serif;
+      letter-spacing: -.052em;
+    }
+    .intro p { max-width: 540px; color: #697168; font: 15px/1.85 Georgia, serif; }
+    .intro-note {
+      padding: 0 0 5px 24px; border-left: 1px solid #c8b894;
+      color: #77796f; font-size: 8px; letter-spacing: .17em; line-height: 2.1;
+    }
+    .atlas-card {
+      overflow: hidden; border: 1px solid #dedbd1;
+      border-radius: 3px; background: var(--paper-light);
+      box-shadow: var(--shadow); margin-bottom: 68px;
+    }
+    .atlas-top {
+      min-height: 86px; padding: 20px 26px;
+      background: #fffefa; border-bottom: 1px solid #e6e3da;
+    }
+    .atlas-heading { color: #283229; font: 400 22px/1.2 Georgia, serif; }
+    .atlas-meta { margin-top: 7px; font-size: 8px; letter-spacing: .18em; }
+    .map-tools { gap: 7px; }
+    .tool-button {
+      min-height: 36px; border: 1px solid #d9d6ca; border-radius: 2px;
+      background: #fbfaf6; padding: 9px 13px; font-size: 9px;
+      letter-spacing: .1em; transition: background .2s, border-color .2s;
+    }
+    .tool-button:hover { background: #eeece4; border-color: #bcb7a8; }
+    .map-layout { grid-template-columns: minmax(0, 1fr) 340px; }
+    #map { min-height: 540px; height: 540px; background: #101d27; }
+    .globe-caption { top: 22px; left: 24px; font-size: 8px; letter-spacing: .2em; }
+    .globe-caption strong { font: 400 20px Georgia, serif; margin-bottom: 7px; }
+    .globe-scale { right: 22px; bottom: 25px; font-size: 8px; letter-spacing: .16em; }
+    .side-panel {
+      padding: 34px 28px; background: #fffefa;
+      border-left: 1px solid #e5e2d9;
+    }
+    .panel-label { font-size: 8px; letter-spacing: .22em; }
+    .panel-title { margin: 16px 0 12px; color: #273128; font: 400 30px/1.18 Georgia, serif; }
+    .panel-copy { color: #70766d; font: 13px/1.85 Georgia, serif; }
+    .panel-rule { margin: 28px 0 14px; background: #e5e2d9; }
+    .detail-row { padding: 14px 0; border-bottom-color: #eeece5; font-size: 10px; }
+    .detail-row span:first-child { color: #88897f; letter-spacing: .04em; }
+    .status-note {
+      margin-top: auto; padding: 15px 16px; border-left: 2px solid #ad9567;
+      background: #f5f3ec; color: #6e746b; font-size: 9px; line-height: 1.8;
+    }
+    .timeline { padding: 27px 26px 23px; background: #fbfaf6; }
+    .timeline-head { margin-bottom: 19px; }
+    .timeline-title { color: #2a332b; font: 400 19px Georgia, serif; }
+    .selected-century { color: #53624c; font-size: 9px; letter-spacing: .16em; margin-top: 7px; }
+    .timeline-controls { gap: 12px; }
+    .timeline-controls button {
+      width: 34px; height: 34px; border: 1px solid #dcd8cd;
+      border-radius: 2px; background: #fffefa;
+    }
+    input[type="range"] { accent-color: #718066; }
+    .century-labels { margin-top: 11px; color: #92938a; font-size: 8px; letter-spacing: .08em; }
+    .timeline-caption { margin-top: 14px; color: #85877e; font: 11px/1.7 Georgia, serif; }
+    .below { grid-template-columns: 1fr 1fr; gap: 64px; margin-bottom: 86px; }
+    .info-card { padding: 28px 0 0; border-top: 1px solid #cfcbbf; }
+    .info-card .eyebrow { font-size: 8px; letter-spacing: .22em; }
+    .info-card h2 { margin: 15px 0 12px; color: #263027; font: 400 29px/1.2 Georgia, serif; letter-spacing: -.025em; }
+    .info-card p { max-width: 520px; color: #70766d; font: 13px/1.9 Georgia, serif; }
+    .search-box { margin-top: 24px; max-width: 500px; border-bottom: 1px solid #aaa999; }
+    .search-box input { padding: 14px 2px; font: 14px Georgia, serif; }
+    .search-box button { color: #526149; font-size: 9px; letter-spacing: .14em; }
+    footer {
+      padding: 24px 0 32px; border-top: 1px solid #d9d6cb;
+      color: #81847a; font-size: 8px; letter-spacing: .15em;
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid #a88d5d; outline-offset: 3px;
+    }
+    @media (max-width: 1000px) {
+      .shell { padding: 0 30px; }
+      header { height: 78px; }
+      nav { gap: 15px; }
+      nav a { font-size: 8px; }
+      .map-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+      #map { height: 490px; min-height: 490px; }
+      .intro { padding: 60px 0 40px; }
+      h1 { font-size: clamp(40px, 5.3vw, 56px); }
+      .below { gap: 38px; }
+    }
+    @media (max-width: 700px) {
+      .shell { padding: 0 18px; }
+      header { height: 72px; gap: 10px; }
+      .brand { gap: 9px; }
+      .archive-figure-logo { width: 37px; height: 37px; }
+      .brand-divider { height: 29px; }
+      .brand-name { font-size: 17px; }
+      .brand-sub { font-size: 7px; letter-spacing: .13em; }
+      .header-actions { gap: 7px; }
+      .language { padding: 8px 9px; font-size: 8px; }
+      .menu-button { display: block; padding: 6px 7px; font-size: 21px; }
+      nav {
+        display: none; position: absolute; z-index: 30;
+        top: 72px; left: 18px; right: 18px;
+        padding: 19px 20px; background: #fffefa;
+        border: 1px solid #dedbd1; box-shadow: 0 14px 34px rgba(30,38,30,.1);
+        flex-direction: column; align-items: stretch; gap: 0;
+      }
+      nav.is-open { display: flex; }
+      nav a { padding: 13px 0; border-bottom: 1px solid #efede6; font-size: 9px; }
+      nav a:last-child { border-bottom: 0; }
+      nav a.active::after { bottom: 8px; right: auto; width: 22px; }
+      .intro { display: block; padding: 43px 0 28px; margin-bottom: 20px; }
+      .project-credit { margin-bottom: 15px; font-size: 7px; }
+      .intro .eyebrow:not(.project-credit) { font-size: 8px; }
+      h1 { margin: 14px 0; font-size: clamp(36px, 10vw, 47px); line-height: 1.05; }
+      .intro p { max-width: 100%; font-size: 13px; line-height: 1.8; }
+      .intro-note { margin-top: 22px; padding-left: 13px; text-align: left; font-size: 7px; }
+      .atlas-card { margin-bottom: 48px; }
+      .atlas-top { min-height: auto; padding: 17px 16px; align-items: flex-start; flex-direction: column; gap: 14px; }
+      .atlas-heading { font-size: 20px; }
+      .atlas-meta { font-size: 7px; letter-spacing: .13em; }
+      .map-tools { width: 100%; gap: 6px; }
+      .tool-button { min-height: 35px; padding: 8px 10px; font-size: 8px; }
+      .map-layout { display: flex; flex-direction: column; }
+      #map { height: 360px; min-height: 360px; }
+      .globe-caption { top: 16px; left: 16px; font-size: 7px; }
+      .globe-caption strong { font-size: 17px; }
+      .globe-scale { right: 14px; bottom: 18px; font-size: 7px; }
+      .side-panel { min-height: 0; padding: 25px 19px; border-left: 0; border-top: 1px solid #e5e2d9; }
+      .panel-title { font-size: 25px; }
+      .panel-copy { font-size: 12px; }
+      .status-note { margin-top: 22px; }
+      .timeline { padding: 21px 16px 18px; }
+      .timeline-head { align-items: flex-start; flex-direction: column; gap: 15px; }
+      .timeline-title { font-size: 18px; }
+      .timeline-controls { width: 100%; gap: 9px; }
+      .timeline-controls input { flex: 1; min-width: 0; width: auto; }
+      .timeline-controls button { flex: 0 0 32px; }
+      .century-labels { font-size: 6px; letter-spacing: 0; }
+      .timeline-caption { font-size: 10px; }
+      .below { grid-template-columns: 1fr; gap: 34px; margin-bottom: 54px; }
+      .info-card { padding-top: 22px; }
+      .info-card h2 { font-size: 25px; }
+      .info-card p { font-size: 12px; }
+      footer { gap: 12px; padding: 19px 0 25px; font-size: 7px; line-height: 1.8; }
+    }
+    @media (max-width: 360px) {
+      .shell { padding: 0 13px; }
+      .brand-name { font-size: 15px; }
+      .brand-sub { font-size: 6px; }
+      .archive-figure-logo { width: 33px; height: 33px; }
+      .brand-divider { height: 26px; }
+      .language { padding: 7px; }
+      h1 { font-size: 34px; }
+      #map { height: 320px; min-height: 320px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
   </style>
 </head>
 <body>

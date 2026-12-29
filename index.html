@@ -778,9 +778,9 @@
             <div class="century-playback">
               <button id="playCentury" type="button" data-id="PUTAR ABAD" data-en="PLAY CENTURY">PUTAR ABAD</button>
               <select id="playbackSpeed" aria-label="Playback speed">
-                <option value="2800">0.5×</option>
-                <option value="1400" selected>1×</option>
-                <option value="700">2×</option>
+                <option value="6500">0.5×</option>
+                <option value="3500" selected>1×</option>
+                <option value="1800">2×</option>
               </select>
               <span class="playback-note" id="playbackNote" data-id="Pemutaran memakai tahun snapshot yang benar-benar tersedia, bukan perubahan tahunan buatan." data-en="Playback uses actual available snapshot years, not fabricated annual changes.">Pemutaran memakai tahun snapshot yang benar-benar tersedia, bukan perubahan tahunan buatan.</span>
             </div>
@@ -1209,7 +1209,7 @@
           stopCenturyPlayback();
           return;
         }
-        const delay = () => Number(document.getElementById('playbackSpeed').value) || 1400;
+        const delay = () => Number(document.getElementById('playbackSpeed').value) || 3500;
         for (const year of sequence) {
           if (!centuryPlaybackActive || token !== centuryPlaybackToken || selectedCentury === 21) break;
           selectedYear = year;
@@ -1301,8 +1301,10 @@
 
           // Fetch up to four geometry batches concurrently instead of waiting for each batch sequentially.
           const batches = [];
-          for (let offset = 0; offset < objectIds.length; offset += 100) {
-            batches.push(objectIds.slice(offset, offset + 100));
+          // ArcGIS accepts larger objectId lists; fewer requests reduce per-snapshot latency.
+          const batchSize = 500;
+          for (let offset = 0; offset < objectIds.length; offset += batchSize) {
+            batches.push(objectIds.slice(offset, offset + batchSize));
           }
           const features = [];
           for (let offset = 0; offset < batches.length; offset += 4) {
@@ -1338,7 +1340,7 @@
           clampToGround: true,
           stroke: Cesium.Color.fromCssColorString('#4d5948'),
           strokeWidth: 1,
-          fill: Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.22)
+          fill: Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.55)
         });
         if (requestId !== historicalRequestId) return;
         dataSource.entities.values.forEach(entity => {
@@ -1346,8 +1348,8 @@
           const rawColor = entity.properties?.Color?.getValue?.();
           const colorText = typeof rawColor === 'string' ? rawColor.replace(/^0x/i, '#') : '#a88d5d';
           let fillColor;
-          try { fillColor = Cesium.Color.fromCssColorString(colorText).withAlpha(0.24); }
-          catch (_) { fillColor = Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.24); }
+          try { fillColor = Cesium.Color.fromCssColorString(colorText).withAlpha(0.58); }
+          catch (_) { fillColor = Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.58); }
           entity.polygon.material = fillColor;
           entity.polygon.outline = true;
           entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#263328').withAlpha(0.8);
@@ -1375,12 +1377,30 @@
             });
           }
         });
+        // Swap the complete snapshot only after every geometry batch has arrived.
+        dataSource.show = true;
         viewer.dataSources.add(dataSource);
         const previous = historicalDataSource;
         historicalDataSource = dataSource;
         activeSnapshotYear = snapshotYear;
         activeSnapshotCentury = selectedCentury;
         if (previous) viewer.dataSources.remove(previous, true);
+        viewer.scene.requestRender();
+        // Wait for Cesium to paint the new polygons before the playback advances.
+        await new Promise(resolve => {
+          let settled = false;
+          let timeoutId;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timeoutId);
+            removeListener();
+            resolve();
+          };
+          const removeListener = viewer.scene.postRender.addEventListener(finish);
+          timeoutId = window.setTimeout(finish, 2500);
+          viewer.scene.requestRender();
+        });
         const label = snapshotYear < 0
           ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')
           : snapshotYear + (currentLanguage === 'id' ? ' M' : ' CE');

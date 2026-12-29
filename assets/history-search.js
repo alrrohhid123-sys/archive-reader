@@ -33,7 +33,7 @@
   return [...new Set(years)].sort((a,b)=>a-b);
  }
  function formatYear(value,l){
-  return value<=0?Math.abs(value)+(l==='id'?' SM':' BCE'):value+(l==='id'?' M':' CE');
+  return value<=0?Math.abs(value)+1+(l==='id'?' SM':' BCE'):value+(l==='id'?' M':' CE');
  }
  function matchesFilter(entity){
   const selected=centuryFilter.value;

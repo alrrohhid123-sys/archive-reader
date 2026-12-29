@@ -609,6 +609,43 @@
     .search-detail-row strong { color: #343d33; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
     .search-detail-note { margin: 11px 0 0; color: #777b72; font: 11px/1.65 Georgia, serif; }
     @media(max-width:680px) { .search-detail-row { gap: 10px; font-size: 9px; } .search-detail-note { font-size: 10px; } }
+
+    /* Dedicated workspaces: atlas is the default landing page. */
+    .page-view[hidden]{display:none!important}
+    .atlas-page .intro{display:none}
+    .atlas-page .atlas-card{margin:22px 0 34px}
+    .atlas-page .atlas-top{min-height:62px}
+    .atlas-page .map-layout{display:block;min-height:0}
+    .atlas-page #map{height:calc(100vh - 285px);min-height:520px;max-height:820px}
+    .atlas-page .side-panel{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,2fr);gap:8px 24px;padding:14px 22px;border:0;border-top:1px solid var(--line)}
+    .atlas-page .side-panel .panel-label,.atlas-page .side-panel .panel-title,.atlas-page .side-panel .panel-copy{grid-column:1}
+    .atlas-page .side-panel .panel-title{margin:0}
+    .atlas-page .side-panel .panel-copy{grid-row:3}
+    .atlas-page .side-panel .panel-rule,.atlas-page .side-panel .detail-row,.atlas-page .side-panel .nearby-history,.atlas-page .side-panel .status-note{grid-column:2}
+    .atlas-page .side-panel .panel-rule{display:none}
+    .atlas-page .side-panel .detail-row{padding:4px 0}
+    .atlas-page .side-panel .nearby-history{margin:4px 0}
+    .atlas-page .side-panel .status-note{margin:0;padding:8px 10px;font-size:9px}
+    .search-page,.archive-page{min-height:calc(100vh - 150px);padding:46px 0 70px}
+    .search-page .below{display:block;max-width:980px;margin:0 auto}
+    .search-page .info-card{border:0;padding:0}
+    .search-page .info-card h2,.archive-page h2{font-size:36px}
+    .search-page .info-card p,.archive-page p{max-width:720px}
+    .search-page .search-box{max-width:760px;margin-top:28px}
+    .search-page .search-filter-row{max-width:760px}
+    .search-page .search-results{max-width:900px}
+    .archive-page .archive-content{max-width:900px;margin:0 auto;border:0;padding:0}
+    .archive-page .archive-content h2{margin-top:18px}
+    @media(max-width:700px){
+      .atlas-page .atlas-card{margin-top:14px}
+      .atlas-page #map{height:calc(100vh - 285px);min-height:420px}
+      .atlas-page .side-panel{display:block;padding:14px}
+      .atlas-page .side-panel .panel-rule{display:block}
+      .atlas-page .side-panel .status-note{margin-top:10px}
+      .search-page,.archive-page{padding:28px 0 48px}
+      .search-page .info-card h2,.archive-page h2{font-size:29px}
+    }
+
   </style>
 </head>
 <body>
@@ -623,10 +660,9 @@
         </div>
       </a>
       <nav aria-label="Main navigation">
-        <a class="active" href="#explore">Explore</a>
-        <a href="#timeline">Timeline</a>
-        <a href="#discover">Discover</a>
-        <a href="#archive">Archive</a>
+        <a class="active" href="#atlas" data-page-link="atlas">Atlas</a>
+        <a href="#search" data-page-link="search">Penelusuran</a>
+        <a href="#archive" data-page-link="archive">Arsip</a>
       </nav>
       <div class="header-actions">
         <button class="language" id="languageToggle" type="button">ID / EN</button>
@@ -635,6 +671,7 @@
     </header>
 
     <main>
+      <section class="page-view atlas-page" id="atlasPage">
       <section class="intro" id="explore">
         <div>
           <div class="eyebrow project-credit">AN ARCHIVE FIGURE PROJECT</div>
@@ -695,6 +732,8 @@
         </div>
       </section>
 
+      </section>
+      <section class="page-view search-page" id="searchPage">
       <section class="below" id="discover">
         <article class="info-card">
           <div class="eyebrow" data-id="PENELUSURAN" data-en="RESEARCH">PENELUSURAN</div>
@@ -734,11 +773,14 @@
           </div>
           <div id="searchResults" class="search-results" aria-live="polite"></div>
         </article>
-        <article class="info-card" id="archive">
+      </section>
+      <section class="page-view archive-page" id="archivePage">
+        <article class="info-card archive-content" id="archive">
           <div class="eyebrow" data-id="ARSIP" data-en="ARCHIVE">ARSIP</div>
           <h2 data-id="Sumber sebelum kesimpulan." data-en="Sources before conclusions.">Sumber sebelum kesimpulan.</h2>
           <p data-id="Archive Reader dirancang untuk menghubungkan catatan museum, perpustakaan, arsip, dan referensi sejarah. Setiap entri nantinya menyertakan atribusi sumber, tanggal, jenis bukti, dan penanda jika suatu interpretasi masih diperdebatkan." data-en="Archive Reader is designed to connect museum records, libraries, archives, and historical references. Each entry will include source attribution, dates, evidence type, and a notice when an interpretation remains disputed.">Archive Reader dirancang untuk menghubungkan catatan museum, perpustakaan, arsip, dan referensi sejarah. Setiap entri nantinya menyertakan atribusi sumber, tanggal, jenis bukti, dan penanda jika suatu interpretasi masih diperdebatkan.</p>
         </article>
+      </section>
       </section>
     </main>
 
@@ -1336,6 +1378,29 @@
       document.getElementById('coordinateValue').textContent = lat.toFixed(3) + ', ' + lng.toFixed(3);
       viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, 1800000), duration: 1.4 });
     });
+
+
+    // Switch between separate workspaces; atlas opens by default.
+    const pageViews={atlas:document.getElementById('atlasPage'),search:document.getElementById('searchPage'),archive:document.getElementById('archivePage')};
+    function showPage(page,writeHistory=false){
+      const active=pageViews[page]?page:'atlas';
+      Object.entries(pageViews).forEach(([key,node])=>{node.hidden=key!==active;});
+      document.querySelectorAll('[data-page-link]').forEach(link=>{
+        const selected=link.dataset.pageLink===active;
+        link.classList.toggle('active',selected);
+        if(selected)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+      });
+      if(writeHistory&&location.hash!=='#'+active)history.pushState(null,'','#'+active);
+      if(active==='atlas')requestAnimationFrame(()=>{if(viewer&&!viewer.isDestroyed())viewer.resize();});
+      window.scrollTo(0,0);
+    }
+    document.querySelectorAll('[data-page-link]').forEach(link=>link.addEventListener('click',event=>{
+      event.preventDefault();showPage(link.dataset.pageLink,true);
+      mainNav.classList.remove('is-open');menuToggle.setAttribute('aria-expanded','false');
+    }));
+    window.addEventListener('hashchange',()=>showPage(location.hash.slice(1)));
+    window.addEventListener('popstate',()=>showPage(location.hash.slice(1)));
+    showPage(location.hash.slice(1)||'atlas');
 
     document.getElementById('year').textContent = new Date().getFullYear();
     updateCentury();

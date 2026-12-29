@@ -132,6 +132,13 @@
     input[type="range"] { width: min(440px, 48vw); accent-color: var(--olive); }
     .century-labels { display: flex; justify-content: space-between; color: #99988e; font-size: 9px; letter-spacing: .08em; margin-top: 9px; }
     .timeline-caption { color: var(--muted); font-size: 10px; margin-top: 12px; }
+    .year-timeline { margin-top: 17px; padding: 12px 13px 9px; background: #eeece4; border: 1px solid var(--line); }
+    .year-timeline-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 9px; letter-spacing: .12em; }
+    .year-timeline-head output { color: var(--olive-dark); font: 17px var(--serif); letter-spacing: 0; }
+    .year-controls { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
+    .year-controls button { width: 26px; height: 26px; border: 1px solid var(--line); background: transparent; color: var(--olive-dark); }
+    .year-controls input[type="range"] { flex: 1; width: 100%; min-width: 0; }
+    .year-range-labels { display: flex; justify-content: space-between; color: #99988e; font-size: 9px; margin: 3px 36px 0; }
     .below { display: grid; grid-template-columns: 1.1fr .9fr; gap: 22px; margin-bottom: 65px; }
     .info-card { border-top: 1px solid var(--line); padding: 20px 0; }
     .info-card h2 { font: 22px var(--serif); font-weight: 400; margin: 0 0 9px; }
@@ -749,7 +756,19 @@
             </div>
           </div>
           <div class="century-labels"><span data-id="SM" data-en="BCE">SM</span><span data-id="ABAD 1" data-en="1ST C.">ABAD 1</span><span data-id="ABAD 5" data-en="5TH C.">ABAD 5</span><span data-id="ABAD 10" data-en="10TH C.">ABAD 10</span><span data-id="ABAD 15" data-en="15TH C.">ABAD 15</span><span data-id="ABAD 21" data-en="21ST C.">ABAD 21</span></div>
-          <div class="timeline-caption" data-id="Pilih abad untuk melihat rekonstruksi wilayah pada periode tersebut. Ketersediaan catatan sejarah berbeda menurut wilayah dan abad." data-en="Choose a century to view territorial reconstructions for that period. Historical record coverage varies by region and century.">Pilih abad untuk mengubah periode penelusuran. Ketersediaan data historis akan ditampilkan setelah sumber data diintegrasikan.</div>
+          <div class="year-timeline">
+            <div class="year-timeline-head">
+              <label for="yearRange" data-id="PILIH TAHUN" data-en="SELECT YEAR">PILIH TAHUN</label>
+              <output id="yearDisplay" for="yearRange">2026 M</output>
+            </div>
+            <div class="year-controls">
+              <button id="previousYear" type="button" aria-label="Previous year">‹</button>
+              <input id="yearRange" type="range" min="2001" max="2026" value="2026" step="1" aria-label="Select year">
+              <button id="nextYear" type="button" aria-label="Next year">›</button>
+            </div>
+            <div class="year-range-labels"><span id="yearStartLabel">2001</span><span id="yearEndLabel">2026</span></div>
+          </div>
+          <div class="timeline-caption" data-id="Pilih abad, lalu pilih tahun di dalam rentang abad tersebut. Peta memakai snapshot historis terdekat yang tersedia; tidak semua tahun memiliki rekonstruksi." data-en="Choose a century, then select a year within it. The map uses the nearest available historical snapshot; not every year has a reconstruction.">Pilih abad, lalu pilih tahun di dalam rentang abad tersebut. Peta memakai snapshot historis terdekat yang tersedia; tidak semua tahun memiliki rekonstruksi.</div>
         </div>
       </section>
 
@@ -838,8 +857,39 @@
     const centuryDisplay = document.getElementById('centuryDisplay');
     const periodValue = document.getElementById('periodValue');
 
+    const yearRange = document.getElementById('yearRange');
+    const yearDisplay = document.getElementById('yearDisplay');
+    const yearStartLabel = document.getElementById('yearStartLabel');
+    const yearEndLabel = document.getElementById('yearEndLabel');
+
+    function yearBounds(century) {
+      if (century === 0) return { min: -100, max: -1 };
+      if (century === 21) return { min: 2001, max: new Date().getFullYear() };
+      return { min: (century - 1) * 100 + 1, max: century * 100 };
+    }
+
+    function formatYear(value) {
+      return value < 0
+        ? Math.abs(value) + (currentLanguage === 'id' ? ' SM' : ' BCE')
+        : value + (currentLanguage === 'id' ? ' M' : ' CE');
+    }
+
+    function syncYearRange(preferredYear) {
+      const bounds = yearBounds(selectedCentury);
+      yearRange.min = String(bounds.min);
+      yearRange.max = String(bounds.max);
+      const fallback = selectedCentury === 21 ? bounds.max : Math.round((bounds.min + bounds.max) / 2);
+      selectedYear = Math.min(bounds.max, Math.max(bounds.min,
+        Number.isFinite(preferredYear) ? preferredYear : fallback));
+      yearRange.value = String(selectedYear);
+      yearDisplay.textContent = formatYear(selectedYear);
+      yearStartLabel.textContent = formatYear(bounds.min);
+      yearEndLabel.textContent = formatYear(bounds.max);
+      periodValue.textContent = formatYear(selectedYear);
+    }
+
     function centuryText(n) {
-      if (n === 0) return currentLanguage === 'id' ? 'SEBELUM MASEHI' : 'BEFORE COMMON ERA';
+      if (n === 0) return currentLanguage === 'id' ? 'ABAD KE-1 SM · 100–1 SM' : '1ST CENTURY BCE · 100–1 BCE';
       if (n === 21) return currentLanguage === 'id' ? 'ABAD KE-21 · 2001–SEKARANG' : '21ST CENTURY · 2001–PRESENT';
       const start = (n - 1) * 100 + 1;
       const end = n * 100;
@@ -848,17 +898,14 @@
         : `${n}${n === 1 ? 'ST' : n === 2 ? 'ND' : n === 3 ? 'RD' : 'TH'} CENTURY · ${start}–${end}`;
     }
 
-    function updateCentury() {
+    function updateCentury(preferredYear) {
+      const previousCentury = selectedCentury;
       selectedCentury = Number(range.value);
       if (modernReferenceLayer) modernReferenceLayer.show = selectedCentury === 21;
       if (modernStreetLayer) modernStreetLayer.show = false;
       if (satelliteLayer) satelliteLayer.show = true;
       centuryDisplay.textContent = centuryText(selectedCentury);
-      periodValue.textContent = selectedCentury === 0
-        ? (currentLanguage === 'id' ? 'Sebelum Masehi' : 'Before Common Era')
-        : currentLanguage === 'id'
-          ? `Abad ke-${selectedCentury}`
-          : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
+      syncYearRange(previousCentury === selectedCentury ? selectedYear : preferredYear);
     }
 
     function resetLocationPanel() {
@@ -885,10 +932,8 @@
     let historicalRequestId = 0;
     let historicalTimer = null;
 
-    function historicalTargetYear(century) {
-      if (century === 0) return -1;
-      if (century === 21) return new Date().getFullYear();
-      return (century - 1) * 100 + 50;
+    function historicalTargetYear() {
+      return selectedYear;
     }
 
     function wikidataTimeYear(statement, qualifier) {
@@ -977,7 +1022,7 @@
       const rawName = entity.properties?.Name?.getValue?.();
       const name = typeof rawName === 'string' ? rawName.trim() : '';
       const rawYear = entity.properties?.Year?.getValue?.();
-      const snapshot = Number.isFinite(Number(rawYear)) ? Number(rawYear) : historicalTargetYear(selectedCentury);
+      const snapshot = Number.isFinite(Number(rawYear)) ? Number(rawYear) : historicalTargetYear();
       const type = entity.properties?.Type?.getValue?.();
       const title = name || (currentLanguage === 'id' ? 'Wilayah historis' : 'Historical territory');
       const panelTitle = document.getElementById('locationTitle');
@@ -1258,7 +1303,7 @@
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }
       };
       viewer.camera.setView(initialView);
-      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
+      scheduleHistoricalSnapshot(historicalTargetYear());
 
       let fallbackAdded = false;
 
@@ -1724,7 +1769,7 @@
         document.getElementById("nearbyCount").textContent = "—";
         document.getElementById("nearbyHistory").innerHTML = '<p class="nearby-empty">' + (currentLanguage === 'id' ? 'Klik globe untuk memuat catatan sejarah di sekitar lokasi.' : 'Click the globe to load historical records near the selected location.') + '</p>';
         resetLocationPanel();
-        scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
+        scheduleHistoricalSnapshot(historicalTargetYear());
       });
       document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));
       document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
@@ -1762,25 +1807,39 @@
         range.value = selected;
         updateCentury();
       }
-      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
+      scheduleHistoricalSnapshot(historicalTargetYear());
     });
 
     range.addEventListener('input', () => {
       updateCentury();
       applyTimelineFilter();
-      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
+      scheduleHistoricalSnapshot(historicalTargetYear());
+    });
+    yearRange.addEventListener('input', () => {
+      selectedYear = Number(yearRange.value);
+      yearDisplay.textContent = formatYear(selectedYear);
+      periodValue.textContent = formatYear(selectedYear);
+      scheduleHistoricalSnapshot(selectedYear);
+    });
+    document.getElementById('previousYear').addEventListener('click', () => {
+      yearRange.value = String(Math.max(Number(yearRange.min), selectedYear - 1));
+      yearRange.dispatchEvent(new Event('input'));
+    });
+    document.getElementById('nextYear').addEventListener('click', () => {
+      yearRange.value = String(Math.min(Number(yearRange.max), selectedYear + 1));
+      yearRange.dispatchEvent(new Event('input'));
     });
     document.getElementById('previousCentury').addEventListener('click', () => {
       range.value = Math.max(0, Number(range.value) - 1);
       updateCentury();
       applyTimelineFilter();
-      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
+      scheduleHistoricalSnapshot(historicalTargetYear());
     });
     document.getElementById('nextCentury').addEventListener('click', () => {
       range.value = Math.min(21, Number(range.value) + 1);
       updateCentury();
       applyTimelineFilter();
-      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
+      scheduleHistoricalSnapshot(historicalTargetYear());
     });
 
     const menuToggle = document.getElementById('menuToggle');
@@ -1880,7 +1939,7 @@
         const selectedPeriod = year <= 0 ? 'bce' : String(Math.floor((year - 1) / 100) + 1);
         document.getElementById('centuryFilter').value = selectedPeriod;
         range.value = year <= 0 ? '0' : selectedPeriod;
-        updateCentury();
+        updateCentury(year);
         document.getElementById('centuryFilter').dispatchEvent(new Event('change'));
         scheduleHistoricalSnapshot(year);
       }

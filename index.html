@@ -295,15 +295,9 @@
     }
 
     if (window.Cesium) {
-      // Satellite imagery supplies the globe texture; a separate reference layer adds place names and borders.
-      const satelliteImagery = new Cesium.UrlTemplateImageryProvider({
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        maximumLevel: 19,
-        credit: 'Imagery © Esri and its data partners.'
-      });
-
       viewer = new Cesium.Viewer('map', {
-        imageryProvider: satelliteImagery,
+        // Start without Cesium's default basemap; load the satellite layer explicitly below.
+        baseLayer: false,
         baseLayerPicker: false,
         geocoder: false,
         homeButton: false,
@@ -318,15 +312,23 @@
         shouldAnimate: true
       });
 
-      // Geographic reference overlay: country boundaries and English place labels.
-      // Esri's public reference service is used as a visual reference only, not as historical borders.
-      const placeReference = new Cesium.UrlTemplateImageryProvider({
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-        maximumLevel: 19,
-        credit: 'Place names and boundaries © Esri.'
+      // Load Esri World Imagery through Cesium's native ArcGIS provider.
+      // This avoids relying on a generic tile template and keeps the satellite image
+      // as the actual base map. Country outlines are drawn separately below.
+      Cesium.ArcGisMapServerImageryProvider.fromUrl(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+      ).then((provider) => {
+        const satelliteLayer = viewer.imageryLayers.addImageryProvider(provider, 0);
+        satelliteLayer.alpha = 1.0;
+        satelliteLayer.brightness = 1.08;
+        satelliteLayer.contrast = 1.04;
+      }).catch((error) => {
+        console.error('Satellite imagery could not be loaded:', error);
+        const notice = document.createElement('div');
+        notice.style.cssText = 'position:absolute;z-index:8;left:16px;right:16px;bottom:16px;padding:10px 12px;background:rgba(20,28,32,.88);color:#fff;font:12px/1.5 Arial,sans-serif';
+        notice.textContent = 'Citra satelit gagal dimuat. Periksa koneksi internet atau layanan peta.';
+        document.getElementById('map').appendChild(notice);
       });
-      const referenceLayer = viewer.imageryLayers.addImageryProvider(placeReference);
-      referenceLayer.alpha = 0.94;
 
       // Explicit country outlines from Natural Earth (modern boundaries only).
       // Kept separate from historical borders, which require period-specific data.
@@ -345,13 +347,11 @@
         console.error('Could not load Natural Earth country outlines:', error);
       });
 
-      viewer.scene.globe.enableLighting = true;
-      viewer.scene.globe.showGroundAtmosphere = true;
+      // Uniform globe illumination: no real-time day/night shadow.
+      viewer.scene.globe.enableLighting = false;
+      viewer.scene.globe.showGroundAtmosphere = false;
       viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#102b3b');
-      viewer.scene.skyAtmosphere.show = true;
-      viewer.scene.skyAtmosphere.hueShift = -0.035;
-      viewer.scene.skyAtmosphere.saturationShift = 0.12;
-      viewer.scene.skyAtmosphere.brightnessShift = -0.08;
+      viewer.scene.skyAtmosphere.show = false;
       viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#06121d');
       viewer.scene.globe.depthTestAgainstTerrain = false;
       viewer.scene.screenSpaceCameraController.minimumZoomDistance = 150000;

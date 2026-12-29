@@ -51,7 +51,7 @@
   const claims=entity?.claims||{};
   const yearOf=statement=>{
    const time=statement?.mainsnak?.datavalue?.value?.time;
-   const match=typeof time==='string'?time.match(/([+-])(\\d+)-/):null;
+   const match=typeof time==='string'?time.match(/([+-])(\d+)-/):null;
    if(!match)return null;
    const value=Number(match[1]+match[2]);
    return Number.isFinite(value)?value:null;

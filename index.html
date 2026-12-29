@@ -729,10 +729,10 @@
             <p class="panel-copy" id="locationDescription" data-id="Klik globe untuk menelusuri catatan sejarah di sekitar titik yang dipilih." data-en="Click the globe to explore historical records around the selected point.">Klik wilayah mana pun pada peta untuk menetapkan lokasi yang ingin Anda telusuri. Data sejarah terverifikasi akan dihubungkan pada tahap integrasi berikutnya.</p>
             <div class="panel-rule"></div>
             <div class="detail-row"><span data-id="Periode" data-en="Period">Periode</span><span id="periodValue">Abad ke-21</span></div>
-            <div class="detail-row"><span data-id="Koordinat" data-en="Coordinates">Koordinat</span><span id="coordinateValue">—</span></div>
+            <div class="detail-row"><span id="coordinateLabel" data-id="Koordinat" data-en="Coordinates">Koordinat</span><span id="coordinateValue">—</span></div>
             <div class="detail-row"><span data-id="Catatan" data-en="Records">Catatan</span><span id="nearbyCount">—</span></div>
             <section class="nearby-history" aria-live="polite"><div class="nearby-heading" data-id="CATATAN SEJARAH DI SEKITAR" data-en="HISTORICAL RECORDS NEARBY">CATATAN SEJARAH DI SEKITAR</div><div id="nearbyHistory" class="nearby-list"><p class="nearby-empty" data-id="Klik globe untuk memuat catatan sejarah di sekitar lokasi." data-en="Click the globe to load historical records near the selected location.">Klik globe untuk memuat catatan sejarah di sekitar lokasi.</p></div></section>
-            <div class="status-note" data-id="STATUS DATA — Batas wilayah historis merupakan rekonstruksi indikatif Cliopatria v1.2, bukan garis politik yang pasti. Catatan warisan terdekat digabungkan dari beberapa registri dan basis data; cakupan serta status tiap sumber berbeda." data-en="DATA STATUS — Historical boundaries are indicative reconstructions from Cliopatria v1.2, not definitive political borders. Nearby heritage records are combined from multiple registers and databases; source coverage and status vary.">STATUS DATA — Lapisan wilayah historis tersedia sebagai rekonstruksi indikatif dari Cliopatria v1.2. Bentuk dan batasnya merupakan estimasi historis, bukan garis politik yang pasti. Arsip peristiwa belum diintegrasikan.</div>
+            <div class="status-note" data-id="STATUS DATA — Batas wilayah historis merupakan rekonstruksi indikatif Cliopatria v1.2, bukan garis politik yang pasti. Catatan warisan terdekat digabungkan dari beberapa registri dan basis data; cakupan serta status tiap sumber berbeda." data-en="DATA STATUS — Historical boundaries are indicative reconstructions from Cliopatria v1.2, not definitive political borders. Nearby heritage records are combined from multiple registers and databases; source coverage and status vary.">STATUS DATA — Batas wilayah historis merupakan rekonstruksi indikatif Cliopatria v1.2, bukan garis politik yang pasti. Catatan warisan terdekat digabungkan dari beberapa registri dan basis data; cakupan serta status tiap sumber berbeda.</div>
           </aside>
         </div>
 
@@ -1610,9 +1610,13 @@
 
     // A selected search result controls the atlas location and historical period.
     window.addEventListener('archive:select-entity', (event) => {
-      const { lat, lng, title, year } = event.detail || {};
+      const { lat, lng, title, year, yearEnd, coordinateSource } = event.detail || {};
       const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng);
       const hasYear = Number.isFinite(year);
+      const isEstimatedCoverage = coordinateSource === 'Cakupan geografis (perkiraan)';
+      const formatHistoricalYear = value => value <= 0
+        ? (Math.abs(value) + 1) + (currentLanguage === 'id' ? ' SM' : ' BCE')
+        : value + (currentLanguage === 'id' ? ' M' : ' CE');
 
       // Replace the previous selection instead of leaving stale marker or nearby records.
       if (selectedMarker && viewer) {
@@ -1622,32 +1626,49 @@
       document.getElementById('nearbyCount').textContent = '—';
       document.getElementById('nearbyHistory').replaceChildren();
       document.getElementById('periodValue').textContent = hasYear
-        ? (year <= 0 ? (Math.abs(year) + 1) + (currentLanguage === 'id' ? ' SM' : ' BCE') : year + (currentLanguage === 'id' ? ' M' : ' CE'))
+        ? formatHistoricalYear(year) + (Number.isFinite(yearEnd) && yearEnd !== year ? ' – ' + formatHistoricalYear(yearEnd) : '')
         : (currentLanguage === 'id' ? 'Belum ditentukan' : 'Not determined');
 
       document.getElementById('locationTitle').textContent = title || (currentLanguage === 'id' ? 'Entri dipilih' : 'Selected entry');
       document.getElementById('locationDescription').textContent = hasCoordinates
-        ? (event.detail.coordinateSource === 'Tempat kelahiran'
+        ? (isEstimatedCoverage
           ? (currentLanguage === 'id'
-            ? 'Globe diarahkan ke tempat kelahiran tokoh berdasarkan data Wikidata. Ini lokasi terkait, bukan koordinat pribadi tokoh.'
-            : 'The globe is focused on the figure’s birthplace from Wikidata. This is an associated place, not the person’s personal coordinates.')
-          : (currentLanguage === 'id'
-            ? 'Lokasi berasal dari koordinat Wikidata. Periksa rujukan sebelum menggunakannya sebagai fakta sejarah.'
-            : 'Location comes from Wikidata coordinates. Check references before treating it as historical fact.'))
+            ? 'Peristiwa ini mencakup beberapa wilayah. Globe diarahkan ke pusat perkiraan berdasarkan lokasi bagian-bagian peristiwa yang tercatat di Wikidata; ini bukan koordinat tunggal atau batas wilayah.'
+            : 'This event spans multiple regions. The globe is focused on an estimated centre derived from locations of its recorded constituent events in Wikidata; this is not a single event coordinate or a territorial boundary.')
+          : event.detail.coordinateSource === 'Tempat kelahiran'
+            ? (currentLanguage === 'id'
+              ? 'Globe diarahkan ke tempat kelahiran tokoh berdasarkan data Wikidata. Ini lokasi terkait, bukan koordinat pribadi tokoh.'
+              : 'The globe is focused on the figure’s birthplace from Wikidata. This is an associated place, not the person’s personal coordinates.')
+            : event.detail.coordinateSource === 'Lokasi terkait'
+              ? (currentLanguage === 'id'
+                ? 'Globe diarahkan ke lokasi yang dikaitkan dengan entri di Wikidata. Periksa sumber sebelum menganggapnya sebagai lokasi pasti.'
+                : 'The globe is focused on a location associated with this entry in Wikidata. Check the sources before treating it as an exact location.')
+              : (currentLanguage === 'id'
+                ? 'Lokasi berasal dari koordinat Wikidata. Periksa rujukan sebelum menggunakannya sebagai fakta sejarah.'
+                : 'Location comes from Wikidata coordinates. Check references before treating it as historical fact.'))
         : (currentLanguage === 'id'
-          ? 'Koordinat entri dan tempat kelahiran belum tersedia; posisi globe tidak diubah.'
-          : 'Coordinates for the entry and birthplace are unavailable; the globe position is unchanged.');
+          ? 'Wikidata belum menyediakan koordinat atau lokasi terkait yang cukup untuk memusatkan globe. Posisi globe tidak diubah.'
+          : 'Wikidata does not provide sufficient coordinates or associated locations to focus the globe. The current globe view is unchanged.');
+      const coordinateLabel = document.getElementById('coordinateLabel');
+      if (coordinateLabel) {
+        coordinateLabel.textContent = isEstimatedCoverage
+          ? (currentLanguage === 'id' ? 'Pusat cakupan (perkiraan)' : 'Estimated coverage centre')
+          : (currentLanguage === 'id' ? 'Koordinat' : 'Coordinates');
+      }
       document.getElementById('coordinateValue').textContent = hasCoordinates
-        ? lat.toFixed(3) + ', ' + lng.toFixed(3)
+        ? (isEstimatedCoverage ? '~ ' : '') + lat.toFixed(3) + ', ' + lng.toFixed(3)
         : (currentLanguage === 'id' ? 'Tidak tersedia' : 'Unavailable');
 
       if (hasCoordinates && viewer) {
         if (selectedMarker) viewer.entities.remove(selectedMarker);
-        selectedMarker = viewer.entities.add({
-          position: Cesium.Cartesian3.fromDegrees(lng, lat),
-          point: { pixelSize: 11, color: Cesium.Color.fromCssColorString('#a88d5d'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY }
-        });
-        viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, 1800000), duration: 1.4 });
+        if (!isEstimatedCoverage) {
+          selectedMarker = viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(lng, lat),
+            point: { pixelSize: 11, color: Cesium.Color.fromCssColorString('#a88d5d'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+          });
+        }
+        const cameraHeight = isEstimatedCoverage ? 8500000 : 1800000;
+        viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, cameraHeight), duration: 1.4 });
       }
 
       if (hasYear) {

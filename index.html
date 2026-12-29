@@ -837,6 +837,10 @@
             .then(data => {
               if (!Array.isArray(data.features)) throw new Error('Snapshot index has no feature list');
               return data.features.map(feature => Number(feature.attributes?.Year)).filter(Number.isFinite);
+            })
+            .catch(error => {
+              historicalYearsPromise = null;
+              throw error;
             });
         }
         const years = await historicalYearsPromise;
@@ -883,7 +887,7 @@
         const label = snapshotYear < 0
           ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')
           : snapshotYear + (currentLanguage === 'id' ? ' M' : ' CE');
-        setHistoricalStatus((currentLanguage === 'id' ? 'REKONSTRUKSI WILAYAH · SNAPSHOT ' : 'RECONSTRUCTED TERRITORIES · SNAPSHOT ') + label + ' · CLIopATRIA v1.2');
+        setHistoricalStatus((currentLanguage === 'id' ? 'REKONSTRUKSI INDIKATIF · SNAPSHOT ' : 'INDICATIVE RECONSTRUCTION · SNAPSHOT ') + label + ' · CLIopATRIA v1.2');
       } catch (error) {
         if (requestId !== historicalRequestId) return;
         console.error('Historical territory layer failed:', error);

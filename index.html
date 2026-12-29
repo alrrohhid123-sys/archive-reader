@@ -298,11 +298,11 @@
       // OpenStreetMap raster tiles provide the visible geographic map on the globe.
       // Tile order is {z}/{x}/{y}; this is different from some ArcGIS services.
       const worldMap = new Cesium.UrlTemplateImageryProvider({
-        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        maximumLevel: 19,
-        credit: new Cesium.Credit('© OpenStreetMap contributors', true)
-      });
-
+  url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  tilingScheme: new Cesium.WebMercatorTilingScheme(),
+  maximumLevel: 19,
+  credit: new Cesium.Credit('© OpenStreetMap contributors', true)
+});
       viewer = new Cesium.Viewer('map', {
         imageryProvider: worldMap,
         baseLayerPicker: false,

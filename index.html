@@ -296,11 +296,14 @@
 
    
 if (window.Cesium) {
- const satelliteImagery = new Cesium.UrlTemplateImageryProvider({
-  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+
+const satelliteImagery = new Cesium.UrlTemplateImageryProvider({
+  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   tilingScheme: new Cesium.WebMercatorTilingScheme(),
   maximumLevel: 19,
-  credit: 'Map data © Esri and its data partners.'
+  credit: new Cesium.Credit(
+    'Imagery © Esri, Vantor, Earthstar Geographics, and contributors.'
+  )
 });
 
   viewer = new Cesium.Viewer('map', {

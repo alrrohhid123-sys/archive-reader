@@ -589,6 +589,17 @@
     @media(max-width:680px){.search-filter-row{align-items:flex-start;flex-direction:column;gap:7px}.search-filter-row select{width:100%}}
 
     @media(max-width:680px){.search-results{gap:9px}.search-result{padding:14px}.search-result h3{font-size:17px}}
+  
+    /* Expandable historical record details */
+    .search-detail { margin-top: 13px; border-top: 1px solid #e7e4db; padding-top: 10px; }
+    .search-detail summary { color: #536047; cursor: pointer; font-size: 10px; font-weight: 600; letter-spacing: .07em; list-style-position: inside; }
+    .search-detail summary:hover { color: #92794c; }
+    .search-detail-body { padding-top: 10px; }
+    .search-detail-row { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #eeece5; font-size: 10px; }
+    .search-detail-row span { color: #777b72; }
+    .search-detail-row strong { color: #343d33; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+    .search-detail-note { margin: 11px 0 0; color: #777b72; font: 11px/1.65 Georgia, serif; }
+    @media(max-width:680px) { .search-detail-row { gap: 10px; font-size: 9px; } .search-detail-note { font-size: 10px; } }
   </style>
 </head>
 <body>
@@ -677,7 +688,7 @@
         <article class="info-card">
           <div class="eyebrow" data-id="PENELUSURAN" data-en="RESEARCH">PENELUSURAN</div>
           <h2 data-id="Temukan kisah di balik sebuah tempat." data-en="Discover the stories behind a place.">Temukan kisah di balik sebuah tempat.</h2>
-          <p data-id="Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia." data-en="Search for people, kingdoms, civilizations, conflicts, discoveries, and events across historical periods. Cross-source results will appear once the data engine is available.">Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia.</p>
+          <p data-id="Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian saat ini menggunakan data Wikidata; periksa rujukan sebelum mengutip informasi." data-en="Search for people, kingdoms, civilizations, conflicts, discoveries, and events across historical periods. Search results currently use Wikidata; check references before citing information.">Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia.</p>
           <form class="search-box" id="searchForm">
             <input id="searchInput" type="search" placeholder="Cari tokoh, peristiwa, atau peradaban…" aria-label="Search history">
             <button type="submit" data-id="CARI →" data-en="SEARCH →">CARI →</button>

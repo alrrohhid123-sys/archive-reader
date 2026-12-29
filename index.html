@@ -1,218 +1,350 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Archive Reader</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3f0e8">
+  <title>Archive Reader — Historical Atlas</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --paper: #f3f0e8;
+      --paper-light: #faf8f2;
+      --ink: #252820;
+      --muted: #77786e;
+      --line: #d9d5c9;
+      --olive: #687052;
+      --olive-dark: #444b35;
+      --gold: #a58b57;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: Arial, Helvetica, sans-serif;
+      --shadow: 0 12px 35px rgba(39, 38, 30, .08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1600px; margin: 0 auto; padding: 0 42px; }
+    header {
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; text-decoration: none; color: inherit; }
+    .brand-mark {
+      width: 34px; height: 34px; border: 1px solid var(--olive);
+      display: grid; place-items: center; color: var(--olive-dark);
+      font: 20px var(--serif); transform: rotate(45deg);
+    }
+    .brand-mark span { transform: rotate(-45deg); }
+    .brand-name { font: 20px var(--serif); letter-spacing: .02em; }
+    .brand-sub { color: var(--muted); font-size: 9px; letter-spacing: .2em; margin-top: 4px; }
+    nav { display: flex; align-items: center; gap: 30px; }
+    nav a {
+      color: var(--muted); text-decoration: none; font-size: 11px;
+      letter-spacing: .11em; text-transform: uppercase; transition: color .2s;
+    }
+    nav a:hover, nav a.active { color: var(--olive-dark); }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .language {
+      border: 1px solid var(--line); background: transparent; color: var(--ink);
+      padding: 9px 12px; font-size: 10px; letter-spacing: .08em;
+    }
+    .menu-button { display: none; border: 0; background: none; font-size: 22px; }
+    .intro { padding: 48px 0 28px; display: flex; justify-content: space-between; gap: 30px; align-items: end; }
+    .eyebrow { color: var(--gold); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; }
+    h1 { font: 46px/1.08 var(--serif); font-weight: 400; margin: 13px 0 12px; letter-spacing: -.035em; }
+    .intro p { max-width: 520px; margin: 0; color: var(--muted); font: 14px/1.7 var(--serif); }
+    .intro-note { text-align: right; color: var(--muted); font-size: 10px; line-height: 1.8; letter-spacing: .08em; text-transform: uppercase; }
+    .atlas-card {
+      background: var(--paper-light); border: 1px solid var(--line);
+      box-shadow: var(--shadow); margin-bottom: 34px;
+    }
+    .atlas-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 17px 20px; border-bottom: 1px solid var(--line); gap: 20px;
+    }
+    .atlas-heading { font: 18px var(--serif); }
+    .atlas-meta { color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; margin-top: 5px; }
+    .map-tools { display: flex; align-items: center; gap: 8px; }
+    .tool-button {
+      border: 1px solid var(--line); color: var(--olive-dark); background: transparent;
+      padding: 9px 12px; font-size: 10px; letter-spacing: .08em;
+    }
+    .tool-button:hover { background: #eeece3; }
+    .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; min-height: 510px; }
+    #map { min-height: 510px; background: #e8e5db; z-index: 1; }
+    .side-panel { border-left: 1px solid var(--line); padding: 24px 22px; display: flex; flex-direction: column; }
+    .panel-label { color: var(--gold); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; }
+    .panel-title { font: 25px/1.2 var(--serif); margin: 12px 0 9px; }
+    .panel-copy { color: var(--muted); font: 13px/1.65 var(--serif); margin: 0; }
+    .panel-rule { height: 1px; background: var(--line); margin: 22px 0; }
+    .detail-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e9e5db; font-size: 11px; }
+    .detail-row span:first-child { color: var(--muted); }
+    .detail-row span:last-child { text-align: right; }
+    .status-note { margin-top: auto; padding: 12px; background: #f0eee6; color: #68695f; font-size: 10px; line-height: 1.6; }
+    .timeline { padding: 21px 20px 18px; border-top: 1px solid var(--line); }
+    .timeline-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 15px; }
+    .timeline-title { font: 16px var(--serif); }
+    .selected-century { color: var(--olive-dark); font-size: 11px; letter-spacing: .1em; }
+    .timeline-controls { display: flex; align-items: center; gap: 10px; }
+    .timeline-controls button {
+      width: 30px; height: 30px; border: 1px solid var(--line);
+      background: transparent; color: var(--olive-dark);
+    }
+    input[type="range"] { width: min(440px, 48vw); accent-color: var(--olive); }
+    .century-labels { display: flex; justify-content: space-between; color: #99988e; font-size: 9px; letter-spacing: .08em; margin-top: 9px; }
+    .timeline-caption { color: var(--muted); font-size: 10px; margin-top: 12px; }
+    .below { display: grid; grid-template-columns: 1.1fr .9fr; gap: 22px; margin-bottom: 65px; }
+    .info-card { border-top: 1px solid var(--line); padding: 20px 0; }
+    .info-card h2 { font: 22px var(--serif); font-weight: 400; margin: 0 0 9px; }
+    .info-card p { color: var(--muted); font: 13px/1.7 var(--serif); margin: 0; max-width: 580px; }
+    .search-box { display: flex; margin-top: 17px; border-bottom: 1px solid #aaa797; max-width: 480px; }
+    .search-box input { flex: 1; min-width: 0; padding: 12px 2px; border: 0; outline: 0; background: transparent; color: var(--ink); font: 14px var(--serif); }
+    .search-box button { border: 0; background: transparent; color: var(--olive-dark); padding: 0 5px; font-size: 10px; letter-spacing: .1em; }
+    footer { border-top: 1px solid var(--line); padding: 20px 0 28px; display: flex; justify-content: space-between; color: var(--muted); font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
+    .leaflet-control-attribution { font-size: 9px !important; }
+    .leaflet-container { font-family: var(--sans); }
+    @media (max-width: 900px) {
+      .shell { padding: 0 22px; }
+      nav { gap: 15px; }
+      .map-layout { grid-template-columns: minmax(0, 1fr) 270px; }
+      .intro { padding-top: 38px; }
+      h1 { font-size: 39px; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 0 15px; }
+      header { height: 68px; }
+      nav { display: none; }
+      .menu-button { display: block; }
+      .brand-name { font-size: 18px; }
+      .intro { display: block; padding: 34px 0 22px; }
+      h1 { font-size: 36px; }
+      .intro-note { text-align: left; margin-top: 15px; }
+      .atlas-top { align-items: flex-start; flex-direction: column; }
+      .map-tools { width: 100%; }
+      .map-layout { display: flex; flex-direction: column; }
+      #map { min-height: 390px; }
+      .side-panel { min-height: 300px; border-left: 0; border-top: 1px solid var(--line); }
+      .timeline { padding: 18px 14px; }
+      .timeline-head { align-items: flex-start; flex-direction: column; }
+      input[type="range"] { width: 100%; }
+      .timeline-controls { width: 100%; }
+      .timeline-controls input { flex: 1; }
+      .below { grid-template-columns: 1fr; gap: 5px; }
+      footer { gap: 15px; flex-direction: column; }
+    }
+  </style>
 </head>
-
 <body>
-
-    <header class="navbar">
-
-        <div class="logo">
-            ARCHIVE READER
+  <div class="shell">
+    <header>
+      <a class="brand" href="#" aria-label="Archive Reader home">
+        <div class="brand-mark"><span>A</span></div>
+        <div>
+          <div class="brand-name">Archive Reader</div>
+          <div class="brand-sub">A GLOBAL HISTORICAL ATLAS</div>
         </div>
-
-        <nav>
-            <a href="#home">Beranda</a>
-            <a href="#collection">Koleksi</a>
-            <a href="#about">Tentang</a>
-        </nav>
-
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="active" href="#explore">Explore</a>
+        <a href="#timeline">Timeline</a>
+        <a href="#discover">Discover</a>
+        <a href="#archive">Archive</a>
+      </nav>
+      <div class="header-actions">
+        <button class="language" id="languageToggle" type="button">ID / EN</button>
+        <button class="menu-button" type="button" aria-label="Menu">☰</button>
+      </div>
     </header>
 
+    <main>
+      <section class="intro" id="explore">
+        <div>
+          <div class="eyebrow" data-id="JELAJAHI MASA LALU" data-en="EXPLORE THE PAST">JELAJAHI MASA LALU</div>
+          <h1 data-id="Sejarah dunia,<br>terhubung dalam ruang dan waktu." data-en="World history,<br>connected across space and time.">Sejarah dunia,<br>terhubung dalam ruang dan waktu.</h1>
+          <p data-id="Jelajahi perubahan peradaban, wilayah, tokoh, dan peristiwa melalui peta interaktif dan garis waktu sejarah." data-en="Explore changing civilizations, territories, people, and events through an interactive map and historical timeline.">Jelajahi perubahan peradaban, wilayah, tokoh, dan peristiwa melalui peta interaktif dan garis waktu sejarah.</p>
+        </div>
+        <div class="intro-note">EST. AS A LIVING ARCHIVE<br>HISTORY · GEOGRAPHY · CULTURE</div>
+      </section>
 
-    <section class="hero" id="home">
-
-        <div class="hero-content">
-
-            <p class="small-title">
-                DIGITAL LIBRARY
-            </p>
-
-            <h1>
-                Baca.<br>
-                Pelajari.<br>
-                Ingat.
-            </h1>
-
-            <p>
-                Jelajahi berbagai buku sejarah,
-                biografi, dan pengetahuan umum.
-            </p>
-
-            <a href="#collection" class="button">
-                Jelajahi Koleksi
-            </a>
-
+      <section class="atlas-card" aria-label="Interactive historical atlas">
+        <div class="atlas-top">
+          <div>
+            <div class="atlas-heading" data-id="Atlas Dunia" data-en="World Atlas">Atlas Dunia</div>
+            <div class="atlas-meta" data-id="PETA INTERAKTIF · PILIH LOKASI" data-en="INTERACTIVE MAP · SELECT A LOCATION">PETA INTERAKTIF · PILIH LOKASI</div>
+          </div>
+          <div class="map-tools">
+            <button class="tool-button" id="resetMap" type="button" data-id="RESET PETA" data-en="RESET MAP">RESET PETA</button>
+            <button class="tool-button" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
+            <button class="tool-button" id="zoomOut" type="button" aria-label="Zoom out">－</button>
+          </div>
         </div>
 
-    </section>
-
-
-    <section class="collection" id="collection">
-
-        <div class="section-title">
-
-            <p>KOLEKSI</p>
-
-            <h2>
-                Pilihan Bacaan
-            </h2>
-
+        <div class="map-layout">
+          <div id="map" aria-label="Map of the world"></div>
+          <aside class="side-panel" aria-live="polite">
+            <div class="panel-label" data-id="LOKASI TERPILIH" data-en="SELECTED LOCATION">LOKASI TERPILIH</div>
+            <h2 class="panel-title" id="locationTitle" data-id="Pilih titik pada peta" data-en="Select a point on the map">Pilih titik pada peta</h2>
+            <p class="panel-copy" id="locationDescription" data-id="Klik wilayah mana pun pada peta untuk menetapkan lokasi yang ingin Anda telusuri. Data sejarah terverifikasi akan dihubungkan pada tahap integrasi berikutnya." data-en="Click anywhere on the map to select a location to explore. Verified historical records will be connected in a later integration stage.">Klik wilayah mana pun pada peta untuk menetapkan lokasi yang ingin Anda telusuri. Data sejarah terverifikasi akan dihubungkan pada tahap integrasi berikutnya.</p>
+            <div class="panel-rule"></div>
+            <div class="detail-row"><span data-id="Periode" data-en="Period">Periode</span><span id="periodValue">Abad ke-21</span></div>
+            <div class="detail-row"><span data-id="Koordinat" data-en="Coordinates">Koordinat</span><span id="coordinateValue">—</span></div>
+            <div class="detail-row"><span data-id="Catatan" data-en="Records">Catatan</span><span data-id="Belum terhubung" data-en="Not connected">Belum terhubung</span></div>
+            <div class="status-note" data-id="STATUS DATA — Peta dasar aktif. Lapisan batas wilayah historis dan arsip peristiwa belum diintegrasikan. Tampilan ini tidak mengklaim batas politik masa lalu." data-en="DATA STATUS — Base map is active. Historical boundary layers and event archives are not yet connected. This view does not claim to show past political borders.">STATUS DATA — Peta dasar aktif. Lapisan batas wilayah historis dan arsip peristiwa belum diintegrasikan. Tampilan ini tidak mengklaim batas politik masa lalu.</div>
+          </aside>
         </div>
 
-
-        <div class="books">
-
-            <article class="book-card">
-
-                <div class="book-cover">
-
-                    <span>01</span>
-
-                    <h3>
-                        GAZI<br>
-                        OSMAN PASHA
-                    </h3>
-
-                    <p>BIOGRAPHY</p>
-
-                </div>
-
-
-                <div class="book-info">
-
-                    <h3>
-                        Gazi Osman Pasha
-                    </h3>
-
-                    <p>
-                        Biografi dan perjalanan hidup
-                        seorang tokoh militer Ottoman.
-                    </p>
-
-                    <a href="books/buku1.html">
-    Mulai Membaca →
-</a>
-                </div>
-
-            </article>
-
-
-            <article class="book-card">
-
-                <div class="book-cover">
-
-                    <span>02</span>
-
-                    <h3>
-                        SEJARAH<br>
-                        DUNIA
-                    </h3>
-
-                    <p>HISTORY</p>
-
-                </div>
-
-
-                <div class="book-info">
-
-                    <h3>
-                        Sejarah Dunia
-                    </h3>
-
-                    <p>
-                        Kumpulan peristiwa penting
-                        yang mengubah dunia.
-                    </p>
-
-                    <a href="books/buku2.html">
-    Mulai Membaca →
-</a>
-
-                </div>
-
-            </article>
-
-
-            <article class="book-card">
-
-                <div class="book-cover">
-
-                    <span>03</span>
-
-                    <h3>
-                        TOKOH<br>
-                        SEJARAH
-                    </h3>
-
-                    <p>BIOGRAPHY</p>
-
-                </div>
-
-
-                <div class="book-info">
-
-                    <h3>
-                        Tokoh Sejarah
-                    </h3>
-
-                    <p>
-                        Mengenal kehidupan tokoh-tokoh
-                        penting dalam sejarah.
-                    </p>
-
-                    <a href="books/buku3.html">
-    Mulai Membaca →
-</a>
-
-                </div>
-
-            </article>
-
+        <div class="timeline" id="timeline">
+          <div class="timeline-head">
+            <div>
+              <div class="timeline-title" data-id="Jelajahi berdasarkan abad" data-en="Explore by century">Jelajahi berdasarkan abad</div>
+              <div class="selected-century" id="centuryDisplay">ABAD KE-21 · 2001–SEKARANG</div>
+            </div>
+            <div class="timeline-controls">
+              <button id="previousCentury" type="button" aria-label="Previous century">‹</button>
+              <input id="centuryRange" type="range" min="1" max="21" value="21" step="1" aria-label="Select century">
+              <button id="nextCentury" type="button" aria-label="Next century">›</button>
+            </div>
+          </div>
+          <div class="century-labels"><span>ABAD 1</span><span>ABAD 5</span><span>ABAD 10</span><span>ABAD 15</span><span>ABAD 21</span></div>
+          <div class="timeline-caption" data-id="Pilih abad untuk mengubah periode penelusuran. Ketersediaan data historis akan ditampilkan setelah sumber data diintegrasikan." data-en="Choose a century to change the research period. Historical data availability will be shown once source datasets are integrated.">Pilih abad untuk mengubah periode penelusuran. Ketersediaan data historis akan ditampilkan setelah sumber data diintegrasikan.</div>
         </div>
+      </section>
 
-    </section>
-
-
-    <section class="about" id="about">
-
-        <p class="small-title">
-            ABOUT
-        </p>
-
-        <h2>
-            Sebuah ruang untuk membaca
-            dan memahami sejarah.
-        </h2>
-
-        <p>
-            Archive Reader dibuat sebagai perpustakaan
-            digital sederhana untuk membaca berbagai
-            tulisan mengenai sejarah, biografi,
-            dan pengetahuan umum.
-        </p>
-
-    </section>
-
+      <section class="below" id="discover">
+        <article class="info-card">
+          <div class="eyebrow" data-id="PENELUSURAN" data-en="RESEARCH">PENELUSURAN</div>
+          <h2 data-id="Temukan kisah di balik sebuah tempat." data-en="Discover the stories behind a place.">Temukan kisah di balik sebuah tempat.</h2>
+          <p data-id="Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia." data-en="Search for people, kingdoms, civilizations, conflicts, discoveries, and events across historical periods. Cross-source results will appear once the data engine is available.">Cari tokoh, kerajaan, peradaban, peperangan, penemuan, dan peristiwa dari berbagai periode sejarah. Hasil pencarian lintas sumber akan ditampilkan setelah mesin data tersedia.</p>
+          <form class="search-box" id="searchForm">
+            <input id="searchInput" type="search" placeholder="Cari tokoh, peristiwa, atau peradaban…" aria-label="Search history">
+            <button type="submit" data-id="CARI →" data-en="SEARCH →">CARI →</button>
+          </form>
+        </article>
+        <article class="info-card" id="archive">
+          <div class="eyebrow" data-id="ARSIP" data-en="ARCHIVE">ARSIP</div>
+          <h2 data-id="Sumber sebelum kesimpulan." data-en="Sources before conclusions.">Sumber sebelum kesimpulan.</h2>
+          <p data-id="Archive Reader dirancang untuk menghubungkan catatan museum, perpustakaan, arsip, dan referensi sejarah. Setiap entri nantinya menyertakan atribusi sumber, tanggal, jenis bukti, dan penanda jika suatu interpretasi masih diperdebatkan." data-en="Archive Reader is designed to connect museum records, libraries, archives, and historical references. Each entry will include source attribution, dates, evidence type, and a notice when an interpretation remains disputed.">Archive Reader dirancang untuk menghubungkan catatan museum, perpustakaan, arsip, dan referensi sejarah. Setiap entri nantinya menyertakan atribusi sumber, tanggal, jenis bukti, dan penanda jika suatu interpretasi masih diperdebatkan.</p>
+        </article>
+      </section>
+    </main>
 
     <footer>
-
-        <p>
-            © 2026 Archive Reader
-        </p>
-
+      <span>© <span id="year"></span> Archive Reader</span>
+      <span>History is a map of human experience.</span>
     </footer>
+  </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map', { zoomControl: false, scrollWheelZoom: true }).setView([24, 12], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
 
-    <script src="script.js"></script>
+    let selectedMarker = null;
+    let selectedCentury = 21;
+    let currentLanguage = 'id';
 
+    const range = document.getElementById('centuryRange');
+    const centuryDisplay = document.getElementById('centuryDisplay');
+    const periodValue = document.getElementById('periodValue');
+
+    function centuryText(n) {
+      if (n === 21) return currentLanguage === 'id' ? 'ABAD KE-21 · 2001–SEKARANG' : '21ST CENTURY · 2001–PRESENT';
+      const start = (n - 1) * 100 + 1;
+      const end = n * 100;
+      return currentLanguage === 'id'
+        ? `ABAD KE-${n} · ${start}–${end}`
+        : `${n}${n === 1 ? 'ST' : n === 2 ? 'ND' : n === 3 ? 'RD' : 'TH'} CENTURY · ${start}–${end}`;
+    }
+
+    function updateCentury() {
+      selectedCentury = Number(range.value);
+      centuryDisplay.textContent = centuryText(selectedCentury);
+      periodValue.textContent = currentLanguage === 'id' ? `Abad ke-${selectedCentury}` : `${selectedCentury}${selectedCentury === 1 ? 'st' : selectedCentury === 2 ? 'nd' : selectedCentury === 3 ? 'rd' : 'th'} century`;
+    }
+
+    range.addEventListener('input', updateCentury);
+    document.getElementById('previousCentury').addEventListener('click', () => {
+      range.value = Math.max(1, Number(range.value) - 1);
+      updateCentury();
+    });
+    document.getElementById('nextCentury').addEventListener('click', () => {
+      range.value = Math.min(21, Number(range.value) + 1);
+      updateCentury();
+    });
+
+    map.on('click', (event) => {
+      const lat = event.latlng.lat;
+      const lng = event.latlng.lng;
+      if (selectedMarker) map.removeLayer(selectedMarker);
+      selectedMarker = L.circleMarker([lat, lng], {
+        radius: 7, color: '#faf8f2', weight: 2, fillColor: '#687052', fillOpacity: 1
+      }).addTo(map);
+      document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
+      document.getElementById('locationDescription').textContent = currentLanguage === 'id'
+        ? 'Titik ini telah dipilih. Nama tempat dan catatan sejarah belum dapat ditentukan secara otomatis karena basis data geografis dan sejarah belum dihubungkan.'
+        : 'This point has been selected. Place names and historical records cannot yet be identified automatically because geographic and historical databases are not connected.';
+      document.getElementById('coordinateValue').textContent = `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+      updateCentury();
+    });
+
+    document.getElementById('resetMap').addEventListener('click', () => {
+      map.setView([24, 12], 2);
+      if (selectedMarker) {
+        map.removeLayer(selectedMarker);
+        selectedMarker = null;
+      }
+      document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Pilih titik pada peta' : 'Select a point on the map';
+      document.getElementById('locationDescription').textContent = currentLanguage === 'id'
+        ? 'Klik wilayah mana pun pada peta untuk menetapkan lokasi yang ingin Anda telusuri. Data sejarah terverifikasi akan dihubungkan pada tahap integrasi berikutnya.'
+        : 'Click anywhere on the map to select a location to explore. Verified historical records will be connected in a later integration stage.';
+      document.getElementById('coordinateValue').textContent = '—';
+    });
+    document.getElementById('zoomIn').addEventListener('click', () => map.zoomIn());
+    document.getElementById('zoomOut').addEventListener('click', () => map.zoomOut());
+
+    document.getElementById('languageToggle').addEventListener('click', () => {
+      currentLanguage = currentLanguage === 'id' ? 'en' : 'id';
+      document.documentElement.lang = currentLanguage;
+      document.querySelectorAll('[data-id][data-en]').forEach(el => {
+        el.innerHTML = el.dataset[currentLanguage];
+      });
+      document.getElementById('searchInput').placeholder = currentLanguage === 'id'
+        ? 'Cari tokoh, peristiwa, atau peradaban…'
+        : 'Search people, events, or civilizations…';
+      document.getElementById('locationTitle').textContent = currentLanguage === 'id'
+        ? (selectedMarker ? 'Lokasi dipilih' : 'Pilih titik pada peta')
+        : (selectedMarker ? 'Selected location' : 'Select a point on the map');
+      updateCentury();
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const query = document.getElementById('searchInput').value.trim();
+      if (!query) return;
+      alert(currentLanguage === 'id'
+        ? `Pencarian “${query}” akan aktif setelah integrasi mesin data sejarah.`
+        : `Search for “${query}” will be enabled after the historical data engine is integrated.`);
+    });
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+    updateCentury();
+    setTimeout(() => map.invalidateSize(), 250);
+  </script>
 </body>
-
+</html>

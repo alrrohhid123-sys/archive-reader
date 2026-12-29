@@ -1,17 +1,52 @@
 (() => {
- const form=document.getElementById('searchForm'), input=document.getElementById('searchInput'), results=document.getElementById('searchResults');
- if(!form||!input||!results)return;
+ const form=document.getElementById('searchForm');
+ const input=document.getElementById('searchInput');
+ const results=document.getElementById('searchResults');
+ const centuryFilter=document.getElementById('centuryFilter');
+ if(!form||!input||!results||!centuryFilter)return;
+
  const words={
- id:{loading:'Mencari di Wikidata…',empty:'Tidak ada hasil yang cocok. Coba kata kunci lebih spesifik.',error:'Pencarian gagal. Periksa koneksi internet lalu coba lagi.',noDescription:'Deskripsi belum tersedia.',source:'Buka entri Wikidata',article:'Baca artikel',coordinates:'Koordinat',period:'Periode',none:'Koordinat belum tersedia',count:'hasil ditemukan'},
- en:{loading:'Searching Wikidata…',empty:'No matching results. Try a more specific search term.',error:'Search failed. Check your connection and try again.',noDescription:'No description available.',source:'Open Wikidata entry',article:'Read article',coordinates:'Coordinates',period:'Period',none:'Coordinates unavailable',count:'results found'}
+  id:{loading:'Mencari di Wikidata…',empty:'Tidak ada hasil yang cocok. Coba kata kunci lebih spesifik.',error:'Pencarian gagal. Periksa koneksi internet lalu coba lagi.',noDescription:'Deskripsi belum tersedia.',source:'Buka entri Wikidata',article:'Baca artikel',coordinates:'Koordinat',period:'Periode',none:'Koordinat belum tersedia',count:'hasil ditemukan',filteredEmpty:'Tidak ada entri bertanggal pada periode ini. Coba pilih Semua abad.'},
+  en:{loading:'Searching Wikidata…',empty:'No matching results. Try a more specific search term.',error:'Search failed. Check your connection and try again.',noDescription:'No description available.',source:'Open Wikidata entry',article:'Read article',coordinates:'Coordinates',period:'Period',none:'Coordinates unavailable',count:'results found',filteredEmpty:'No dated entries in this period. Try All centuries.'}
  };
  const lang=()=>document.documentElement.lang==='en'?'en':'id';
- function state(message){results.replaceChildren();const n=document.createElement('div');n.className='search-state';n.textContent=message;results.appendChild(n);}
- function year(claims,p){const t=claims?.[p]?.[0]?.mainsnak?.datavalue?.value?.time;const m=t?.match(/[+-](\d{1,6})-/);return m?Number(m[1]):null;}
+ let currentItems=[];
+ let currentEntities={};
+
+ function state(message){
+  results.replaceChildren();
+  const n=document.createElement('div');
+  n.className='search-state';
+  n.textContent=message;
+  results.appendChild(n);
+ }
+ function year(claims,property){
+  const time=claims?.[property]?.[0]?.mainsnak?.datavalue?.value?.time;
+  const match=time?.match(/([+-])(\d{1,6})-/);
+  return match?Number(match[1]+match[2]):null;
+ }
+ function entityYear(entity){
+  const claims=entity?.claims||{};
+  for(const property of ['P571','P569','P580','P585']){
+   const value=year(claims,property);
+   if(value!==null)return value;
+  }
+  return null;
+ }
+ function matchesFilter(entity){
+  const selected=centuryFilter.value;
+  if(selected==='all')return true;
+  const value=entityYear(entity);
+  if(value===null)return false;
+  if(selected==='bce')return value<0;
+  if(value<1)return false;
+  return Math.floor((value-1)/100)+1===Number(selected);
+ }
  function render(item,entity,l){
-  const w=words[l],c=entity?.claims||{},point=c.P625?.[0]?.mainsnak?.datavalue?.value;
+  const w=words[l],claims=entity?.claims||{};
+  const point=claims.P625?.[0]?.mainsnak?.datavalue?.value;
   const coords=point&&Number.isFinite(point.latitude)&&Number.isFinite(point.longitude)?{lat:point.latitude,lng:point.longitude}:null;
-  const y=year(c,'P571')??year(c,'P569')??year(c,'P580')??year(c,'P585');
+  const y=entityYear(entity);
   const card=document.createElement('article');card.className='search-result';
   const h=document.createElement('h3');h.textContent=item.label||item.id;card.appendChild(h);
   const p=document.createElement('p');p.textContent=item.description||w.noDescription;card.appendChild(p);
@@ -25,21 +60,62 @@
   const article=entity?.sitelinks?.idwiki||entity?.sitelinks?.enwiki;
   if(article?.url){const a=document.createElement('a');a.href=article.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=w.article;links.appendChild(a);}
   card.appendChild(links);
-  if(coords){const btn=document.createElement('button');btn.type='button';btn.className='tool-button';btn.style.marginTop='12px';btn.textContent=l==='id'?'Tampilkan pada globe →':'Show on globe →';btn.addEventListener('click',()=>{window.dispatchEvent(new CustomEvent('archive:focus-coordinate',{detail:{lat:coords.lat,lng:coords.lng,title:item.label||item.id}}));document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});});card.appendChild(btn);}
+  if(coords){
+   const btn=document.createElement('button');btn.type='button';btn.className='tool-button';btn.style.marginTop='12px';
+   btn.textContent=l==='id'?'Tampilkan pada globe →':'Show on globe →';
+   btn.addEventListener('click',()=>{
+    window.dispatchEvent(new CustomEvent('archive:focus-coordinate',{detail:{lat:coords.lat,lng:coords.lng,title:item.label||item.id}}));
+    document.getElementById('map')?.scrollIntoView({behavior:'smooth',block:'center'});
+   });
+   card.appendChild(btn);
+  }
   return card;
+ }
+ function renderResults(){
+  const l=lang(),w=words[l];
+  const filtered=currentItems.filter(item=>matchesFilter(currentEntities[item.id]));
+  results.replaceChildren();
+  if(!filtered.length){
+   state(currentItems.length?w.filteredEmpty:w.empty);
+   return;
+  }
+  const label=document.createElement('div');label.className='search-state';
+  label.textContent=filtered.length+' '+w.count+' · Wikidata';
+  results.appendChild(label);
+  filtered.forEach(item=>results.appendChild(render(item,currentEntities[item.id],l)));
  }
  async function search(q){
   const l=lang(),w=words[l];state(w.loading);
+  currentItems=[];currentEntities={};
   try{
-   const u=new URL('https://www.wikidata.org/w/api.php');u.search=new URLSearchParams({action:'wbsearchentities',search:q,language:l,uselang:l,type:'item',limit:'8',format:'json',origin:'*'});
-   const sr=await fetch(u);if(!sr.ok)throw Error('Search request failed');const data=await sr.json(),items=(data.search||[]).filter(x=>x.id);
+   const u=new URL('https://www.wikidata.org/w/api.php');
+   u.search=new URLSearchParams({action:'wbsearchentities',search:q,language:l,uselang:l,type:'item',limit:'8',format:'json',origin:'*'});
+   const sr=await fetch(u);if(!sr.ok)throw Error('Search request failed');
+   const data=await sr.json(),items=(data.search||[]).filter(x=>x.id);
    if(!items.length){state(w.empty);return;}
-   const d=new URL('https://www.wikidata.org/w/api.php');d.search=new URLSearchParams({action:'wbgetentities',ids:items.map(x=>x.id).join('|'),props:'claims|sitelinks',languages:'id|en',format:'json',origin:'*'});
-   const dr=await fetch(d);if(!dr.ok)throw Error('Entity request failed');const detail=await dr.json();
-   results.replaceChildren();const label=document.createElement('div');label.className='search-state';label.textContent=items.length+' '+w.count+' · Wikidata';results.appendChild(label);
-   items.forEach(item=>results.appendChild(render(item,detail.entities?.[item.id],l)));
-  }catch(e){console.error('Archive Reader search:',e);state(w.error);}
+   const d=new URL('https://www.wikidata.org/w/api.php');
+   d.search=new URLSearchParams({action:'wbgetentities',ids:items.map(x=>x.id).join('|'),props:'claims|sitelinks',languages:'id|en',format:'json',origin:'*'});
+   const dr=await fetch(d);if(!dr.ok)throw Error('Entity request failed');
+   const detail=await dr.json();
+   currentItems=items;
+   currentEntities=detail.entities||{};
+   renderResults();
+  }catch(error){
+   console.error('Archive Reader search:',error);
+   state(w.error);
+  }
  }
- input.addEventListener('input',()=>{if(!input.value.trim())results.replaceChildren();});
- form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q.length<2){state(lang()==='id'?'Masukkan minimal 2 karakter.':'Enter at least 2 characters.');return;}search(q);});
+ input.addEventListener('input',()=>{
+  if(!input.value.trim()){
+   currentItems=[];currentEntities={};
+   results.replaceChildren();
+  }
+ });
+ centuryFilter.addEventListener('change',renderResults);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const query=input.value.trim();
+  if(query.length<2){state(lang()==='id'?'Masukkan minimal 2 karakter.':'Enter at least 2 characters.');return;}
+  search(query);
+ });
 })();

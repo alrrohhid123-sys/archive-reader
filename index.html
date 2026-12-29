@@ -675,7 +675,7 @@
             </div>
             <div class="timeline-controls">
               <button id="previousCentury" type="button" aria-label="Previous century">‹</button>
-              <input id="centuryRange" type="range" min="1" max="21" value="21" step="1" aria-label="Select century">
+              <input id="centuryRange" type="range" min="0" max="21" value="21" step="1" aria-label="Select century">
               <button id="nextCentury" type="button" aria-label="Next century">›</button>
             </div>
           </div>
@@ -936,7 +936,7 @@
     function applyTimelineFilter() {
       const filter = document.getElementById('centuryFilter');
       if (!filter) return;
-      filter.value = String(range.value);
+      filter.value = range.value === '0' ? 'bce' : String(range.value);
       filter.dispatchEvent(new Event('change'));
     }
 
@@ -954,7 +954,7 @@
       applyTimelineFilter();
     });
     document.getElementById('previousCentury').addEventListener('click', () => {
-      range.value = Math.max(1, Number(range.value) - 1);
+      range.value = Math.max(0, Number(range.value) - 1);
       updateCentury();
       applyTimelineFilter();
     });
@@ -992,6 +992,42 @@
       else document.getElementById('locationTitle').textContent = currentLanguage === 'id' ? 'Lokasi dipilih' : 'Selected location';
       updateCentury();
       window.dispatchEvent(new Event('archive:language-change'));
+    });
+
+    // A selected search result controls the atlas location and historical period.
+    window.addEventListener('archive:select-entity', (event) => {
+      const { lat, lng, title, year } = event.detail || {};
+      const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng);
+      const hasYear = Number.isFinite(year);
+
+      document.getElementById('locationTitle').textContent = title || (currentLanguage === 'id' ? 'Entri dipilih' : 'Selected entry');
+      document.getElementById('locationDescription').textContent = hasCoordinates
+        ? (currentLanguage === 'id'
+          ? 'Lokasi berasal dari koordinat Wikidata. Periksa rujukan sebelum menggunakannya sebagai fakta sejarah.'
+          : 'Location comes from Wikidata coordinates. Check references before treating it as historical fact.')
+        : (currentLanguage === 'id'
+          ? 'Koordinat lokasi tidak tercatat pada entri ini; posisi globe tidak diubah.'
+          : 'This entry has no recorded coordinates; the globe position is unchanged.');
+      document.getElementById('coordinateValue').textContent = hasCoordinates
+        ? lat.toFixed(3) + ', ' + lng.toFixed(3)
+        : (currentLanguage === 'id' ? 'Tidak tersedia' : 'Unavailable');
+
+      if (hasCoordinates && viewer) {
+        if (selectedMarker) viewer.entities.remove(selectedMarker);
+        selectedMarker = viewer.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(lng, lat),
+          point: { pixelSize: 11, color: Cesium.Color.fromCssColorString('#a88d5d'), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+        });
+        viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, 1800000), duration: 1.4 });
+      }
+
+      if (hasYear) {
+        const selectedPeriod = year <= 0 ? 'bce' : String(Math.floor((year - 1) / 100) + 1);
+        document.getElementById('centuryFilter').value = selectedPeriod;
+        range.value = year <= 0 ? '0' : selectedPeriod;
+        updateCentury();
+        document.getElementById('centuryFilter').dispatchEvent(new Event('change'));
+      }
     });
 
     // Search behavior is implemented in assets/history-search.js.

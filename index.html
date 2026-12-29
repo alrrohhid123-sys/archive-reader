@@ -1292,7 +1292,7 @@
         const unique = new Map();
         all.forEach(record => {
           if (!record.name || !Number.isFinite(record.distanceKm) || record.distanceKm > 20) return;
-          const key = record.name.normalize('NFKD').toLocaleLowerCase().replace(/\\s+/g, ' ').trim();
+          const key = record.name.normalize('NFKD').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
           if (!key) return;
           const existing = unique.get(key);
           if (!existing) {

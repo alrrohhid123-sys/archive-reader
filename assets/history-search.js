@@ -12,6 +12,7 @@
  const lang=()=>document.documentElement.lang==='en'?'en':'id';
  let currentItems=[];
  let currentEntities={};
+ let searchRequest=0;
 
  function state(message){
   results.replaceChildren();
@@ -137,31 +138,42 @@
   filtered.forEach(item=>results.appendChild(render(item,currentEntities[item.id],l)));
  }
  async function search(q){
+  const request=++searchRequest;
   const l=lang(),w=words[l];state(w.loading);
   currentItems=[];currentEntities={};
   try{
    const u=new URL('https://www.wikidata.org/w/api.php');
    u.search=new URLSearchParams({action:'wbsearchentities',search:q,language:l,uselang:l,type:'item',limit:'8',format:'json',origin:'*'});
    const sr=await fetch(u);if(!sr.ok)throw Error('Search request failed');
-   const data=await sr.json(),items=(data.search||[]).filter(x=>x.id);
+   const data=await sr.json();
+   if(request!==searchRequest)return;
+   const items=(data.search||[]).filter(x=>x.id);
    if(!items.length){state(w.empty);return;}
    const d=new URL('https://www.wikidata.org/w/api.php');
    d.search=new URLSearchParams({action:'wbgetentities',ids:items.map(x=>x.id).join('|'),props:'claims|sitelinks',languages:'id|en',format:'json',origin:'*'});
    const dr=await fetch(d);if(!dr.ok)throw Error('Entity request failed');
    const detail=await dr.json();
+   if(request!==searchRequest)return;
    currentItems=items;
    currentEntities=detail.entities||{};
    renderResults();
   }catch(error){
+   if(request!==searchRequest)return;
    console.error('Archive Reader search:',error);
    state(w.error);
   }
  }
  input.addEventListener('input',()=>{
+  searchRequest++;
   if(!input.value.trim()){
    currentItems=[];currentEntities={};
    results.replaceChildren();
   }
+ });
+ window.addEventListener('archive:language-change',()=>{
+  const query=input.value.trim();
+  if(query.length>=2)search(query);
+  else renderResults();
  });
  centuryFilter.addEventListener('change',renderResults);
  form.addEventListener('submit',event=>{

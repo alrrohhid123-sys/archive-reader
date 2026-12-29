@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alrrohhid123-sys.github.io/archive-reader/sitemap.xml

@@ -1133,11 +1133,13 @@
       range.value = Math.max(0, Number(range.value) - 1);
       updateCentury();
       applyTimelineFilter();
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
     });
     document.getElementById('nextCentury').addEventListener('click', () => {
       range.value = Math.min(21, Number(range.value) + 1);
       updateCentury();
       applyTimelineFilter();
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
     });
 
     const menuToggle = document.getElementById('menuToggle');

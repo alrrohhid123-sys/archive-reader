@@ -269,10 +269,14 @@
  }
  function renderResults(){
   const l=lang(),w=words[l];
-  const allResults=currentItems;
+  const allResults=currentItems.filter(item=>matchesFilter(currentEntities[item.id]));
   results.replaceChildren();
-  if(!allResults.length){
+  if(!currentItems.length){
    state(w.empty);
+   return;
+  }
+  if(!allResults.length){
+   state(w.filteredEmpty);
    return;
   }
   const visible=allResults.slice(0,20);

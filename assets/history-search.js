@@ -37,7 +37,7 @@
   for(const property of ['P585','P580','P571','P569']){
    const statement=(claims[property]||[]).find(entry=>entry?.mainsnak?.datavalue?.value?.time);
    const time=statement?.mainsnak?.datavalue?.value?.time;
-   const match=time?.match(/([+-])(\\d+)-/);
+   const match=time?.match(/([+-])(\d+)-/);
    if(match){const year=Number(match[1]+match[2]);if(Number.isFinite(year))return year;}
   }
   return null;

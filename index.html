@@ -1126,7 +1126,7 @@
       async function queryArcGisHeritage(url, layer, lat, lng, fields) {
         const endpoint = url + '/' + layer + '/query';
         const params = new URLSearchParams({
-          where: '1=1',
+          where: url.includes('nps.gov') ? "STATUS = 'Listed'" : '1=1',
           geometry: lng + ',' + lat,
           geometryType: 'esriGeometryPoint',
           inSR: '4326',
@@ -1162,9 +1162,9 @@
             description: [attrs.City || attrs.CITY || attrs.TOWN, attrs.State || attrs.STATE, attrs.ResType || attrs.TYPE || attrs.Grade || attrs.GRADE].filter(Boolean).join(' · '),
             designation: attrs.Is_NHL === 'X' ? 'National Historic Landmark' : (attrs.ResType || attrs.Grade || 'Official heritage register'),
             source: layer === 0 && url.includes('nps.gov') ? 'National Register of Historic Places — NPS' : 'National Heritage List for England — Historic England',
-            sourceUrl: url.includes('nps.gov')
+            sourceUrl: attrs.NARA_URL || attrs.hyperlink || (url.includes('nps.gov')
               ? 'https://www.nps.gov/subjects/nationalregister/'
-              : 'https://historicengland.org.uk/listing/the-list/',
+              : 'https://historicengland.org.uk/listing/the-list/'),
             distanceKm,
             lat: point.lat,
             lng: point.lng,
@@ -1194,7 +1194,11 @@
           },
           {
             name: 'National Heritage List for England — Historic England',
-            run: () => queryArcGisHeritage('https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer', 0, lat, lng, '*')
+            run: async () => {
+              const base = 'https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer';
+              const layers = await Promise.all([0, 6, 7, 8, 9, 10].map(layer => queryArcGisHeritage(base, layer, lat, lng, '*')));
+              return layers.flat();
+            }
           },
           {
             name: 'Victorian Heritage Database — Heritage Victoria',

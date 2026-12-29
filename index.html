@@ -94,6 +94,7 @@
     .globe-caption strong { display:block; margin-bottom:5px; font:17px Georgia,serif; letter-spacing:.06em; font-weight:400; }
     .map-status { position:absolute; z-index:6; top:16px; right:16px; max-width:min(58%, 360px); padding:8px 10px; border:1px solid rgba(255,255,255,.28); background:rgba(15,24,28,.82); color:#fff; font:11px/1.45 Arial,sans-serif; letter-spacing:.02em; }
     .map-status[hidden] { display:none; }
+    .historical-status { top: auto; right: 16px; bottom: 48px; max-width: min(70%, 420px); font-size: 10px; }
     .globe-scale { position:absolute; z-index:5; right:17px; bottom:20px; pointer-events:none; color:rgba(255,255,255,.76); text-shadow:0 1px 5px #000; font-size:9px; letter-spacing:.12em; text-transform:uppercase; text-align:right; }
     .globe-scale:before { content:''; display:block; width:42px; height:1px; background:rgba(255,255,255,.72); margin:0 0 7px auto; }
     .side-panel { border-left: 1px solid var(--line); padding: 24px 22px; display: flex; flex-direction: column; }
@@ -661,6 +662,7 @@
           <div id="map" aria-label="Interactive three-dimensional globe">
             <div class="globe-caption"><strong>EARTH</strong><span>GLOBAL GEOGRAPHIC VIEW</span></div>
             <div class="map-status" id="mapStatus" role="status" aria-live="polite" hidden></div>
+            <div class="map-status historical-status" id="historicalStatus" role="status" aria-live="polite">HISTORICAL LAYER · LOADING</div>
             <div class="globe-scale">3D INTERACTIVE GLOBE</div>
           </div>
           <aside class="side-panel" aria-live="polite">
@@ -794,6 +796,103 @@
       status.hidden = !message;
     }
 
+    const CLIoPATRIA_QUERY = 'https://services2.arcgis.com/wx8u046p68e0iGuj/arcgis/rest/services/Aligned_Cliopatria_v1_2_WGS84/FeatureServer/0/query';
+    let historicalYearsPromise = null;
+    let historicalDataSource = null;
+    let historicalRequestId = 0;
+    let historicalTimer = null;
+
+    function historicalTargetYear(century) {
+      if (century === 0) return -1;
+      if (century === 21) return new Date().getFullYear();
+      return (century - 1) * 100 + 50;
+    }
+
+    function setHistoricalStatus(message) {
+      const status = document.getElementById('historicalStatus');
+      if (status) status.textContent = message;
+    }
+
+    function scheduleHistoricalSnapshot(year) {
+      if (!Number.isFinite(year)) return;
+      window.clearTimeout(historicalTimer);
+      historicalTimer = window.setTimeout(() => loadHistoricalSnapshot(year), 450);
+    }
+
+    async function loadHistoricalSnapshot(requestedYear) {
+      if (!viewer || viewer.isDestroyed()) return;
+      const requestId = ++historicalRequestId;
+      setHistoricalStatus(currentLanguage === 'id' ? 'MEMUAT LAPISAN WILAYAH HISTORIS…' : 'LOADING HISTORICAL TERRITORIES…');
+      try {
+        if (!historicalYearsPromise) {
+          const params = new URLSearchParams({
+            where: '1=1', outFields: 'Year', returnGeometry: 'false',
+            returnDistinctValues: 'true', orderByFields: 'Year', f: 'json'
+          });
+          historicalYearsPromise = fetch(CLIOPATRIA_QUERY + '?' + params.toString())
+            .then(response => {
+              if (!response.ok) throw new Error('Snapshot index request failed: ' + response.status);
+              return response.json();
+            })
+            .then(data => {
+              if (!Array.isArray(data.features)) throw new Error('Snapshot index has no feature list');
+              return data.features.map(feature => Number(feature.attributes?.Year)).filter(Number.isFinite);
+            });
+        }
+        const years = await historicalYearsPromise;
+        if (requestId !== historicalRequestId) return;
+        if (!years.length) throw new Error('No historical snapshots available');
+        const snapshotYear = years.reduce((best, year) =>
+          Math.abs(year - requestedYear) < Math.abs(best - requestedYear) ? year : best, years[0]);
+
+        const params = new URLSearchParams({
+          where: 'Year=' + snapshotYear,
+          outFields: 'Name,Year,Color,Type',
+          returnGeometry: 'true',
+          outSR: '4326',
+          f: 'geojson',
+          resultRecordCount: '1000'
+        });
+        const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString());
+        if (!response.ok) throw new Error('Historical geometry request failed: ' + response.status);
+        const geojson = await response.json();
+        if (requestId !== historicalRequestId) return;
+        if (!Array.isArray(geojson.features)) throw new Error('GeoJSON response has no features');
+        const dataSource = await Cesium.GeoJsonDataSource.load(geojson, {
+          clampToGround: true,
+          stroke: Cesium.Color.fromCssColorString('#4d5948'),
+          strokeWidth: 1,
+          fill: Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.22)
+        });
+        if (requestId !== historicalRequestId) return;
+        dataSource.entities.values.forEach(entity => {
+          if (!entity.polygon) return;
+          const rawColor = entity.properties?.Color?.getValue?.();
+          const colorText = typeof rawColor === 'string' ? rawColor.replace(/^0x/i, '#') : '#a88d5d';
+          let fillColor;
+          try { fillColor = Cesium.Color.fromCssColorString(colorText).withAlpha(0.24); }
+          catch (_) { fillColor = Cesium.Color.fromCssColorString('#a88d5d').withAlpha(0.24); }
+          entity.polygon.material = fillColor;
+          entity.polygon.outline = true;
+          entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#263328').withAlpha(0.8);
+        });
+        viewer.dataSources.add(dataSource);
+        const previous = historicalDataSource;
+        historicalDataSource = dataSource;
+        if (previous) viewer.dataSources.remove(previous, true);
+        const label = snapshotYear < 0
+          ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')
+          : snapshotYear + (currentLanguage === 'id' ? ' M' : ' CE');
+        setHistoricalStatus((currentLanguage === 'id' ? 'REKONSTRUKSI WILAYAH · SNAPSHOT ' : 'RECONSTRUCTED TERRITORIES · SNAPSHOT ') + label + ' · CLIopATRIA v1.2');
+      } catch (error) {
+        if (requestId !== historicalRequestId) return;
+        console.error('Historical territory layer failed:', error);
+        setHistoricalStatus(currentLanguage === 'id'
+          ? 'LAPISAN HISTORIS GAGAL DIMUAT · PETA DASAR TETAP AKTIF'
+          : 'HISTORICAL LAYER UNAVAILABLE · BASE MAP REMAINS ACTIVE');
+      }
+    }
+
     async function initializeGlobe() {
       if (!window.Cesium) {
         throw new Error('CesiumJS gagal dimuat. Periksa koneksi internet atau pemblokir konten.');
@@ -832,6 +931,7 @@
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }
       };
       viewer.camera.setView(initialView);
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
 
       let fallbackAdded = false;
       let satelliteLayer = null;
@@ -979,6 +1079,7 @@
         document.getElementById("nearbyCount").textContent = "—";
         document.getElementById("nearbyHistory").innerHTML = '<p class="nearby-empty">' + (currentLanguage === 'id' ? 'Klik globe untuk menelusuri catatan sejarah di sekitar titik.' : 'Click the globe to explore historical records near the selected point.') + '</p>';
         resetLocationPanel();
+        scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
       });
       document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));
       document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
@@ -1016,11 +1117,13 @@
         range.value = selected;
         updateCentury();
       }
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
     });
 
     range.addEventListener('input', () => {
       updateCentury();
       applyTimelineFilter();
+      scheduleHistoricalSnapshot(historicalTargetYear(selectedCentury));
     });
     document.getElementById('previousCentury').addEventListener('click', () => {
       range.value = Math.max(0, Number(range.value) - 1);
@@ -1096,6 +1199,7 @@
         range.value = year <= 0 ? '0' : selectedPeriod;
         updateCentury();
         document.getElementById('centuryFilter').dispatchEvent(new Event('change'));
+        scheduleHistoricalSnapshot(year);
       }
     });
 

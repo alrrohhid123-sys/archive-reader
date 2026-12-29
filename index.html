@@ -156,6 +156,23 @@
       footer { gap: 15px; flex-direction: column; }
     }
   
+    /* Archive Figure identity */
+    .archive-figure-logo {
+      display: block; width: 43px; height: 43px; object-fit: contain;
+      flex: 0 0 auto; border: 1px solid rgba(139, 121, 85, .35);
+      background: #f5f3ed;
+    }
+    .brand-divider { width: 1px; height: 32px; background: #d8d4c8; flex: 0 0 auto; }
+    .brand-copy { min-width: 0; }
+    .project-credit { margin-bottom: 12px; color: #8b7955; font-size: 8px; letter-spacing: .24em; }
+    @media (max-width: 680px) {
+      .archive-figure-logo { width: 37px; height: 37px; }
+      .brand-divider { height: 28px; }
+      .brand { gap: 9px; }
+      .brand-sub { letter-spacing: .15em; font-size: 7px; }
+      .project-credit { margin-bottom: 10px; }
+    }
+
     /* Archive Reader — editorial visual refinement */
     :root {
       --paper: #f5f3ed;
@@ -360,9 +377,10 @@
 <body>
   <div class="shell">
     <header>
-      <a class="brand" href="#" aria-label="Archive Reader home">
-        <div class="brand-mark"><span>A</span></div>
-        <div>
+      <a class="brand" href="#" aria-label="Archive Reader — an Archive Figure project">
+        <img class="archive-figure-logo" src="assets/archive-figure-emblem.svg" alt="Archive Figure emblem">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <div class="brand-copy">
           <div class="brand-name">Archive Reader</div>
           <div class="brand-sub">A GLOBAL HISTORICAL ATLAS</div>
         </div>
@@ -382,6 +400,7 @@
     <main>
       <section class="intro" id="explore">
         <div>
+          <div class="eyebrow project-credit">AN ARCHIVE FIGURE PROJECT</div>
           <div class="eyebrow" data-id="JELAJAHI MASA LALU" data-en="EXPLORE THE PAST">JELAJAHI MASA LALU</div>
           <h1 data-id="Sejarah dunia,<br>terhubung dalam ruang dan waktu." data-en="World history,<br>connected across space and time.">Sejarah dunia,<br>terhubung dalam ruang dan waktu.</h1>
           <p data-id="Jelajahi perubahan peradaban, wilayah, tokoh, dan peristiwa melalui peta interaktif dan garis waktu sejarah." data-en="Explore changing civilizations, territories, people, and events through an interactive map and historical timeline.">Jelajahi perubahan peradaban, wilayah, tokoh, dan peristiwa melalui peta interaktif dan garis waktu sejarah.</p>
@@ -456,7 +475,7 @@
     </main>
 
     <footer>
-      <span>© <span id="year"></span> Archive Reader</span>
+      <span>© <span id="year"></span> Archive Reader · An Archive Figure project</span>
       <span>History is a map of human experience.</span>
     </footer>
   </div>

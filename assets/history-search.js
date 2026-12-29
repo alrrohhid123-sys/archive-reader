@@ -113,27 +113,75 @@
    (statement.qualifiers?.P580||[]).map(qualifier=>yearFromTime(qualifier.datavalue?.value?.time))
   ).filter(year=>year!==null);
   if(careerYears.length)return Math.min(...careerYears);
-  for(const property of ['P571','P570','P585','P569']){
+  for(const property of ['P580','P571','P585','P569']){
    const year=(claims[property]||[]).map(statement=>yearFromTime(statement?.mainsnak?.datavalue?.value?.time)).find(value=>value!==null);
    if(year!==undefined)return year;
   }
   return null;
  }
- async function coordinatesForEntity(entity){
-  const direct=entity?.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
-  if(direct&&Number.isFinite(direct.latitude)&&Number.isFinite(direct.longitude))
-   return {lat:direct.latitude,lng:direct.longitude,source:'Koordinat entri'};
-  const birthplace=entity?.claims?.P19?.[0]?.mainsnak?.datavalue?.value?.id;
-  if(!birthplace)return null;
-  const url=new URL('https://www.wikidata.org/w/api.php');
-  url.search=new URLSearchParams({action:'wbgetentities',ids:birthplace,props:'claims',format:'json',origin:'*'});
-  const response=await fetch(url);
-  if(!response.ok)throw Error('Birthplace lookup failed');
-  const data=await response.json();
-  const point=data.entities?.[birthplace]?.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
+ function finalYear(entity){
+  const claims=entity?.claims||{};
+  for(const property of ['P582','P576','P570']){
+   const years=(claims[property]||[]).map(statement=>yearFromTime(statement?.mainsnak?.datavalue?.value?.time)).filter(value=>value!==null);
+   if(years.length)return Math.max(...years);
+  }
+  return null;
+ }
+ function coordinatesFromClaims(claims){
+  const point=claims?.P625?.[0]?.mainsnak?.datavalue?.value;
   return point&&Number.isFinite(point.latitude)&&Number.isFinite(point.longitude)
-   ?{lat:point.latitude,lng:point.longitude,source:'Tempat kelahiran'}
-   :null;
+   ?{lat:point.latitude,lng:point.longitude}:null;
+ }
+ async function fetchWikidataEntities(ids){
+  const unique=[...new Set(ids)].filter(Boolean).slice(0,45);
+  if(!unique.length)return {};
+  const url=new URL('https://www.wikidata.org/w/api.php');
+  url.search=new URLSearchParams({action:'wbgetentities',ids:unique.join('|'),props:'claims',format:'json',origin:'*'});
+  const response=await fetch(url);
+  if(!response.ok)throw Error('Wikidata location lookup failed');
+  const data=await response.json();
+  return data.entities||{};
+ }
+ function averageCoordinates(points){
+  if(!points.length)return null;
+  const vectors=points.map(point=>{
+   const lat=point.lat*Math.PI/180,lng=point.lng*Math.PI/180;
+   return [Math.cos(lat)*Math.cos(lng),Math.cos(lat)*Math.sin(lng),Math.sin(lat)];
+  });
+  const x=vectors.reduce((sum,v)=>sum+v[0],0)/vectors.length;
+  const y=vectors.reduce((sum,v)=>sum+v[1],0)/vectors.length;
+  const z=vectors.reduce((sum,v)=>sum+v[2],0)/vectors.length;
+  return {lat:Math.atan2(z,Math.hypot(x,y))*180/Math.PI,lng:Math.atan2(y,x)*180/Math.PI};
+ }
+ async function coordinatesForEntity(entity){
+  const direct=coordinatesFromClaims(entity?.claims);
+  if(direct)return {...direct,source:'Koordinat entri'};
+  const claims=entity?.claims||{};
+  const birthplace=claims.P19?.[0]?.mainsnak?.datavalue?.value?.id;
+  if(birthplace){
+   const places=await fetchWikidataEntities([birthplace]);
+   const point=coordinatesFromClaims(places[birthplace]?.claims);
+   if(point)return {...point,source:'Tempat kelahiran'};
+  }
+  let locationIds=(claims.P276||[]).map(statement=>statement.mainsnak?.datavalue?.value?.id).filter(Boolean);
+  let isEventRegion=false;
+  if(!locationIds.length){
+   const partIds=(claims.P527||[]).map(statement=>statement.mainsnak?.datavalue?.value?.id).filter(Boolean);
+   if(partIds.length){
+    const parts=await fetchWikidataEntities(partIds);
+    locationIds=Object.values(parts).flatMap(part=>
+     (part.claims?.P276||[]).map(statement=>statement.mainsnak?.datavalue?.value?.id).filter(Boolean)
+    );
+    isEventRegion=locationIds.length>0;
+   }
+  }
+  if(locationIds.length){
+   const places=await fetchWikidataEntities(locationIds);
+   const points=Object.values(places).map(place=>coordinatesFromClaims(place.claims)).filter(Boolean);
+   const center=averageCoordinates(points);
+   if(center)return {...center,source:points.length>1||isEventRegion?'Cakupan geografis (perkiraan)':'Lokasi terkait'};
+  }
+  return null;
  }
  function formatYear(value,l){
   return value<=0?Math.abs(value)+1+(l==='id'?' SM':' BCE'):value+(l==='id'?' M':' CE');
@@ -252,13 +300,14 @@
      lat:resolved?.lat??null,
      lng:resolved?.lng??null,
      coordinateSource:resolved?.source||null,
-     year:primaryYear(entity)
+     year:primaryYear(entity),
+     yearEnd:finalYear(entity)
     }}));
     focusAtlas();
    }catch(error){
     console.error('Archive Reader location lookup:',error);
     window.dispatchEvent(new CustomEvent('archive:select-entity',{detail:{
-     title:item.label||item.id,lat:null,lng:null,year:primaryYear(entity)
+     title:item.label||item.id,lat:null,lng:null,year:primaryYear(entity),yearEnd:finalYear(entity)
     }}));
     focusAtlas();
    }finally{

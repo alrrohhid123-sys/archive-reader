@@ -326,4 +326,14 @@
   if(query.length<2){state(lang()==='id'?'Masukkan minimal 2 karakter.':'Enter at least 2 characters.');return;}
   search(query);
  });
+ window.addEventListener('keydown',event=>{
+  const target=event.target;
+  const typing=target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName));
+  if(!typing && ((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k' || event.key==='/')){
+   event.preventDefault();
+   document.querySelector('header [data-page-link="search"]')?.click();
+   requestAnimationFrame(()=>input.focus());
+  }
+  if(event.key==='Escape'&&target===input)input.blur();
+ });
 })();

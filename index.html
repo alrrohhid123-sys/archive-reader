@@ -1196,7 +1196,7 @@
             name: String(name).trim(),
             description: [attrs.City || attrs.CITY || attrs.TOWN, attrs.State || attrs.STATE, attrs.ResType || attrs.TYPE || attrs.Grade || attrs.GRADE].filter(Boolean).join(' · '),
             designation: attrs.Is_NHL === 'X' ? 'National Historic Landmark' : (attrs.ResType || attrs.Grade || 'Official heritage register'),
-            source: layer === 0 && url.includes('nps.gov') ? 'National Register of Historic Places — NPS' : 'National Heritage List for England — Historic England',
+            source: url.includes('nps.gov') ? 'National Register of Historic Places — NPS' : 'National Heritage List for England — Historic England',
             sourceUrl: attrs.NARA_URL || attrs.hyperlink || (url.includes('nps.gov')
               ? 'https://www.nps.gov/subjects/nationalregister/'
               : 'https://historicengland.org.uk/listing/the-list/'),
@@ -1225,7 +1225,11 @@
         const sources = [
           {
             name: 'National Register of Historic Places — NPS',
-            run: () => queryArcGisHeritage('https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer', 0, lat, lng, 'OBJECTID,NRIS_Refnum,RESNAME,ResType,City,State,Is_NHL')
+            run: async () => {
+              const base = 'https://mapservices.nps.gov/arcgis/rest/services/cultural_resources/nrhp_locations/MapServer';
+              const layers = await Promise.all([0, 1].map(layer => queryArcGisHeritage(base, layer, lat, lng, 'OBJECTID,NRIS_Refnum,RESNAME,ResType,City,State,Is_NHL')));
+              return layers.flat();
+            }
           },
           {
             name: 'National Heritage List for England — Historic England',

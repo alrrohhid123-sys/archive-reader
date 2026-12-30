@@ -317,3 +317,17 @@ body.reader-body{
   touch-action:pan-y;
  }
 }
+
+
+/* Mobile only: keep the contents bar directly below the sticky Archive Reader header. */
+@media(max-width:680px){
+ .reader-aside{
+  position:sticky!important;
+  top:62px!important;
+  z-index:45;
+  padding:8px 0 10px;
+  margin:0 0 22px!important;
+  background:var(--reader-paper);
+ }
+ .reader-aside.is-collapsed{margin-bottom:18px!important}
+}

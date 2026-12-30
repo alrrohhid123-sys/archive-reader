@@ -112,7 +112,7 @@
    tocSummary.textContent=headings.length+' '+(lang==='id'?'BAB':'SECTIONS');
    headings.forEach((heading,index)=>{
     const id='section-'+index;heading.id=id;
-    const link=document.createElement('a');link.href='#'+id;link.textContent=heading.textContent.replace(/\[.*?\]/g,'').trim();
+    const link=document.createElement('a');link.href='#'+id;link.classList.add(heading.tagName.toLowerCase()==='h3'?'reader-toc-h3':'reader-toc-h2');link.textContent=heading.textContent.replace(/\[.*?\]/g,'').trim();
     link.addEventListener('click',()=>{setActiveSection(id);if(mobileToc.matches)setTocExpanded(false);});
     contentsNode.append(link);
    });

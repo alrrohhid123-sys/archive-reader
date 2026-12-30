@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/interface.css?v=20261229-reader-mobile-2">
-<link rel="stylesheet" href="assets/reader.css?v=20261229-editorial-2">
+<link rel="stylesheet" href="assets/reader.css?v=20261230-compact-toc-1">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
-<script defer src="assets/reader.js?v=20261229-hardening-1"></script>
+<script defer src="assets/reader.js?v=20261230-compact-toc-1"></script>
 </head>
 <body class="reader-body">
 <a class="reader-skip-link" href="#readerArticle">Skip to article</a>
@@ -27,7 +27,12 @@
 <div class="reader-meta" id="readerMeta"></div>
 <div class="reader-layout">
 <aside class="reader-aside">
-<div class="reader-aside-title">IN THIS ARTICLE</div>
+<div class="reader-toc-head">
+<button class="reader-toc-toggle" id="readerTocToggle" type="button" aria-expanded="true" aria-controls="readerContents">
+<span class="reader-toc-labels"><span class="reader-aside-title">IN THIS ARTICLE</span><span class="reader-toc-summary" id="readerTocSummary">CONTENTS</span></span>
+<span class="reader-toc-toggle-meta"><span id="readerTocAction">Hide contents</span><span class="reader-toc-chevron" aria-hidden="true">⌄</span></span>
+</button>
+</div>
 <nav id="readerContents" aria-label="Article contents"><span>Loading contents…</span></nav>
 <div class="reader-source-card" id="readerSourceCard"></div>
 </aside>

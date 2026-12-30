@@ -875,6 +875,16 @@
       });
     }
 
+    // Register focus controls immediately; do not wait for remote map providers.
+    document.getElementById('focusGlobe')?.addEventListener('click', () => {
+      setGlobeFocus(!document.body.classList.contains('globe-focus-mode'));
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && document.body.classList.contains('globe-focus-mode')) {
+        setGlobeFocus(false);
+      }
+    });
+
     const range = document.getElementById('centuryRange');
     const centuryDisplay = document.getElementById('centuryDisplay');
     const periodValue = document.getElementById('periodValue');
@@ -1986,16 +1996,6 @@
       });
       document.getElementById('zoomIn').addEventListener('click', () => viewer.camera.zoomIn(950000));
       document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
-
-      const focusGlobeButton = document.getElementById('focusGlobe');
-      focusGlobeButton.addEventListener('click', () => {
-        setGlobeFocus(!document.body.classList.contains('globe-focus-mode'));
-      });
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && document.body.classList.contains('globe-focus-mode')) {
-          setGlobeFocus(false);
-        }
-      });
 
       const resizeMap = () => {
         if (viewer && !viewer.isDestroyed()) viewer.resize();

@@ -1293,31 +1293,52 @@
           const objectIds = Array.isArray(idData.objectIds) ? idData.objectIds : [];
           if (!objectIds.length) throw new Error('No historical polygons found for snapshot year ' + snapshotYear);
 
-          // Fetch up to four geometry batches concurrently instead of waiting for each batch sequentially.
+          // Keep requests modest: large concurrent ArcGIS queries can be throttled or time out.
           const batches = [];
-          // ArcGIS accepts larger objectId lists; fewer requests reduce per-snapshot latency.
-          const batchSize = 400;
+          const batchSize = 150;
           for (let offset = 0; offset < objectIds.length; offset += batchSize) {
             batches.push(objectIds.slice(offset, offset + batchSize));
           }
           const features = [];
-          for (let offset = 0; offset < batches.length; offset += 8) {
+          const fetchGeometryBatch = async (ids) => {
+            const params = new URLSearchParams({
+              objectIds: ids.join(','),
+              outFields: 'Name,Year,Color,Type',
+              returnGeometry: 'true',
+              outSR: '4326',
+              f: 'geojson'
+            });
+            let lastError = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const controller = new AbortController();
+              const timeout = window.setTimeout(() => controller.abort(), 30000);
+              try {
+                const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString(), {
+                  signal: controller.signal,
+                  cache: 'default'
+                });
+                if (!response.ok) {
+                  const retryable = response.status === 429 || response.status >= 500;
+                  throw Object.assign(new Error('ArcGIS HTTP ' + response.status), { retryable });
+                }
+                const batch = await response.json();
+                if (batch.error) throw new Error(batch.error.message || 'ArcGIS geometry query returned an error');
+                if (!Array.isArray(batch.features)) throw new Error('ArcGIS response has no GeoJSON feature list');
+                return batch.features;
+              } catch (error) {
+                lastError = error;
+                const retryable = error.name === 'AbortError' || error.retryable === true || error instanceof TypeError;
+                if (!retryable || attempt === 2) break;
+                await new Promise(resolve => window.setTimeout(resolve, 700 * (attempt + 1)));
+              } finally {
+                window.clearTimeout(timeout);
+              }
+            }
+            throw new Error('Geometry batch failed: ' + (lastError?.message || 'unknown network error'));
+          };
+          for (let offset = 0; offset < batches.length; offset += 3) {
             if (requestId !== historicalRequestId) return;
-            const chunk = await Promise.all(batches.slice(offset, offset + 8).map(async ids => {
-              const params = new URLSearchParams({
-                objectIds: ids.join(','),
-                outFields: 'Name,Year,Color,Type',
-                returnGeometry: 'true',
-                outSR: '4326',
-                f: 'geojson'
-              });
-              const response = await fetch(CLIOPATRIA_QUERY + '?' + params.toString());
-              if (!response.ok) throw new Error('Historical geometry request failed: ' + response.status);
-              const batch = await response.json();
-              if (batch.error) throw new Error(batch.error.message || 'Historical geometry batch returned an error');
-              if (!Array.isArray(batch.features)) throw new Error('GeoJSON response has no feature list');
-              return batch.features;
-            }));
+            const chunk = await Promise.all(batches.slice(offset, offset + 3).map(fetchGeometryBatch));
             chunk.forEach(items => features.push(...items));
           }
           if (requestId !== historicalRequestId) return;
@@ -1430,9 +1451,10 @@
       } catch (error) {
         if (requestId !== historicalRequestId) return;
         console.error('Historical territory layer failed:', error);
+        const detail = String(error?.message || 'Network or ArcGIS service error').slice(0, 90);
         setHistoricalStatus(currentLanguage === 'id'
-          ? 'LAPISAN HISTORIS GAGAL DIMUAT · PETA DASAR TETAP AKTIF'
-          : 'HISTORICAL LAYER UNAVAILABLE · BASE MAP REMAINS ACTIVE');
+          ? 'LAPISAN HISTORIS GAGAL · ' + detail
+          : 'HISTORICAL LAYER FAILED · ' + detail);
       }
     }
 

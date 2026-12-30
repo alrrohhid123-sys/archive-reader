@@ -276,3 +276,29 @@ body.reader-body{
 @media(min-width:681px) and (max-width:900px){
  .reader-layout{grid-template-columns:180px minmax(0,1fr);gap:32px}
 }
+
+
+/* Mobile TOC: make long chapter lists fully reachable with native touch scrolling. */
+@media(max-width:680px){
+ #readerContents{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-content:start;
+  max-height:55vh!important;
+  max-height:55dvh!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-width:thin;
+  scrollbar-color:#cbd3c9 transparent;
+  padding:10px 5px 10px 0!important;
+ }
+ #readerContents a{min-height:34px}
+ #readerContents::-webkit-scrollbar{width:4px}
+ #readerContents::-webkit-scrollbar-thumb{background:#cbd3c9;border-radius:8px}
+}
+@media(max-width:360px){
+ #readerContents{grid-template-columns:minmax(0,1fr)!important}
+}

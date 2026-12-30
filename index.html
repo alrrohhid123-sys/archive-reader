@@ -1295,7 +1295,7 @@
 
           // Keep requests modest: large concurrent ArcGIS queries can be throttled or time out.
           const batches = [];
-          const batchSize = 150;
+          const batchSize = 200;
           for (let offset = 0; offset < objectIds.length; offset += batchSize) {
             batches.push(objectIds.slice(offset, offset + batchSize));
           }
@@ -1336,9 +1336,9 @@
             }
             throw new Error('Geometry batch failed: ' + (lastError?.message || 'unknown network error'));
           };
-          for (let offset = 0; offset < batches.length; offset += 3) {
+          for (let offset = 0; offset < batches.length; offset += 4) {
             if (requestId !== historicalRequestId) return;
-            const chunk = await Promise.all(batches.slice(offset, offset + 3).map(fetchGeometryBatch));
+            const chunk = await Promise.all(batches.slice(offset, offset + 4).map(fetchGeometryBatch));
             chunk.forEach(items => features.push(...items));
           }
           if (requestId !== historicalRequestId) return;
@@ -1412,37 +1412,69 @@
         activeSnapshotYear = snapshotYear;
         activeSnapshotCentury = selectedCentury;
         viewer.scene.requestRender();
-        // Render labels in small idle-time batches after polygon colors are visible.
-        const addLabelsInChunks = (offset = 0) => {
+        // Build one label per distinct polity name, after polygon colors are visible.
+        // For split territories, anchor the label to the largest polygon component.
+        const addLabelsInChunks = (offset = 0, bestByName = new Map()) => {
           if (viewer.isDestroyed() || !historicalDataSourceCache.has(snapshotYear)) return;
-          const end = Math.min(offset + 100, labelCandidates.length);
+          const end = Math.min(offset + 80, labelCandidates.length);
           for (let index = offset; index < end; index++) {
             const { entity, historicalName } = labelCandidates[index];
+            const normalizedName = historicalName
+              .normalize('NFKC')
+              .trim()
+              .replace(/\s+/g, ' ')
+              .toLocaleLowerCase();
+            if (!normalizedName) continue;
             const hierarchy = entity.polygon.hierarchy?.getValue?.(Cesium.JulianDate.now());
             if (!hierarchy?.positions?.length) continue;
-            entity.position = Cesium.BoundingSphere.fromPoints(hierarchy.positions).center;
-            entity.label = new Cesium.LabelGraphics({
-              text: historicalName, font: '11px sans-serif',
-              style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-              fillColor: Cesium.Color.fromCssColorString('#fff8e8'),
-              outlineColor: Cesium.Color.fromCssColorString('#263328'), outlineWidth: 2,
-              showBackground: true,
-              backgroundColor: Cesium.Color.fromCssColorString('#263328').withAlpha(0.72),
-              backgroundPadding: new Cesium.Cartesian2(5, 3),
-              scaleByDistance: new Cesium.NearFarScalar(1500000, 1, 9000000, 0.45),
-              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 11000000),
-              disableDepthTestDistance: 500000
-            });
+            const sphere = Cesium.BoundingSphere.fromPoints(hierarchy.positions);
+            const previousBest = bestByName.get(normalizedName);
+            if (!previousBest || sphere.radius > previousBest.radius) {
+              bestByName.set(normalizedName, {
+                entity,
+                name: historicalName,
+                center: sphere.center,
+                radius: sphere.radius
+              });
+            }
           }
-          viewer.scene.requestRender();
           if (end < labelCandidates.length) {
             const schedule = window.requestIdleCallback || (callback => window.setTimeout(callback, 30));
-            schedule(() => addLabelsInChunks(end), { timeout: 50 });
+            schedule(() => addLabelsInChunks(end, bestByName), { timeout: 80 });
+            return;
           }
+
+          const uniqueLabels = Array.from(bestByName.values());
+          const addUniqueLabels = (labelOffset = 0) => {
+            if (viewer.isDestroyed() || !historicalDataSourceCache.has(snapshotYear)) return;
+            const labelEnd = Math.min(labelOffset + 40, uniqueLabels.length);
+            for (let index = labelOffset; index < labelEnd; index++) {
+              const item = uniqueLabels[index];
+              item.entity.position = item.center;
+              item.entity.label = new Cesium.LabelGraphics({
+                text: item.name, font: '11px sans-serif',
+                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                fillColor: Cesium.Color.fromCssColorString('#fff8e8'),
+                outlineColor: Cesium.Color.fromCssColorString('#263328'), outlineWidth: 2,
+                showBackground: true,
+                backgroundColor: Cesium.Color.fromCssColorString('#263328').withAlpha(0.72),
+                backgroundPadding: new Cesium.Cartesian2(5, 3),
+                scaleByDistance: new Cesium.NearFarScalar(1500000, 1, 9000000, 0.45),
+                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 11000000),
+                disableDepthTestDistance: 500000
+              });
+            }
+            viewer.scene.requestRender();
+            if (labelEnd < uniqueLabels.length) {
+              const schedule = window.requestIdleCallback || (callback => window.setTimeout(callback, 30));
+              schedule(() => addUniqueLabels(labelEnd), { timeout: 80 });
+            }
+          };
+          addUniqueLabels();
         };
         if (labelCandidates.length) {
           const schedule = window.requestIdleCallback || (callback => window.setTimeout(callback, 30));
-          schedule(() => addLabelsInChunks(0), { timeout: 50 });
+          schedule(() => addLabelsInChunks(0), { timeout: 80 });
         }
         const label = snapshotYear < 0
           ? Math.abs(snapshotYear) + (currentLanguage === 'id' ? ' SM' : ' BCE')

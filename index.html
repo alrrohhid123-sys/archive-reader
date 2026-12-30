@@ -856,6 +856,25 @@
     let selectedYear = new Date().getFullYear();
     let currentLanguage = 'id';
 
+    // Shared focus-mode controller: navigation and the globe controls both use this.
+    // It must live outside initializeGlobe() so showPage() can always exit focus mode.
+    function setGlobeFocus(enabled) {
+      const button = document.getElementById('focusGlobe');
+      document.body.classList.toggle('globe-focus-mode', Boolean(enabled));
+      if (button) {
+        button.setAttribute('aria-pressed', String(Boolean(enabled)));
+        button.textContent = enabled
+          ? (currentLanguage === 'id' ? 'KELUAR FOKUS' : 'EXIT FOCUS')
+          : (currentLanguage === 'id' ? 'FOKUS GLOBE' : 'FOCUS GLOBE');
+      }
+      requestAnimationFrame(() => {
+        if (viewer && !viewer.isDestroyed()) {
+          viewer.resize();
+          viewer.scene.requestRender();
+        }
+      });
+    }
+
     const range = document.getElementById('centuryRange');
     const centuryDisplay = document.getElementById('centuryDisplay');
     const periodValue = document.getElementById('periodValue');
@@ -1969,17 +1988,6 @@
       document.getElementById('zoomOut').addEventListener('click', () => viewer.camera.zoomOut(950000));
 
       const focusGlobeButton = document.getElementById('focusGlobe');
-      const setGlobeFocus = (enabled) => {
-        document.body.classList.toggle('globe-focus-mode', enabled);
-        focusGlobeButton.setAttribute('aria-pressed', String(enabled));
-        focusGlobeButton.textContent = enabled
-          ? (currentLanguage === 'id' ? 'KELUAR FOKUS' : 'EXIT FOCUS')
-          : (currentLanguage === 'id' ? 'FOKUS GLOBE' : 'FOCUS GLOBE');
-        requestAnimationFrame(() => {
-          resizeMap();
-          if (viewer && !viewer.isDestroyed()) viewer.scene.requestRender();
-        });
-      };
       focusGlobeButton.addEventListener('click', () => {
         setGlobeFocus(!document.body.classList.contains('globe-focus-mode'));
       });

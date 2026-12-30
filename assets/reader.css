@@ -302,3 +302,18 @@ body.reader-body{
 @media(max-width:360px){
  #readerContents{grid-template-columns:minmax(0,1fr)!important}
 }
+
+
+/* Preserve the collapsed-by-default mobile state while allowing scroll when opened. */
+@media(max-width:680px){
+ .reader-aside.is-collapsed #readerContents{display:none!important}
+ .reader-aside:not(.is-collapsed) #readerContents{
+  display:grid!important;
+  max-height:55vh!important;
+  max-height:55dvh!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+ }
+}

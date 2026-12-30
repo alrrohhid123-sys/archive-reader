@@ -176,7 +176,8 @@ body.reader-body{
 
 
 /* Compact, collapsible table of contents on small screens. */
-.reader-toc-toggle{display:none}
+.reader-toc-toggle{display:block;width:auto;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:default;font-family:var(--reader-sans)}
+.reader-toc-toggle-meta{display:none}
 @media(max-width:680px){
  .reader-aside{display:block!important;margin:0 0 22px}
  .reader-toc-head{margin:0 0 8px}

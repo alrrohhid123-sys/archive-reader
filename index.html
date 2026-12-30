@@ -852,9 +852,17 @@
   <script>
     let viewer = null;
     let selectedMarker = null;
+    let selectedPolityLabel = null;
     let selectedCentury = 21;
     let selectedYear = new Date().getFullYear();
     let currentLanguage = 'id';
+
+    function clearSelectedPolityLabel() {
+      if (selectedPolityLabel && viewer && !viewer.isDestroyed()) {
+        viewer.entities.remove(selectedPolityLabel);
+      }
+      selectedPolityLabel = null;
+    }
 
     // Shared focus-mode controller: navigation and the globe controls both use this.
     // It must live outside initializeGlobe() so showPage() can always exit focus mode.
@@ -1213,6 +1221,7 @@
 
     async function loadHistoricalSnapshot(requestedYear) {
       if (!viewer || viewer.isDestroyed()) return;
+      clearSelectedPolityLabel();
       const requestId = ++historicalRequestId;
       if (selectedCentury === 21) {
         activeSnapshotYear = null;
@@ -2004,6 +2013,7 @@
       handler.setInputAction((movement) => {
         const cartesian = viewer.camera.pickEllipsoid(movement.position, viewer.scene.globe.ellipsoid);
         if (!cartesian) return;
+        clearSelectedPolityLabel();
         const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
         const lat = Cesium.Math.toDegrees(cartographic.latitude);
         const lng = Cesium.Math.toDegrees(cartographic.longitude);
@@ -2014,7 +2024,29 @@
           const picked = viewer.scene.pick(movement.position);
           const pickedEntity = picked?.id || picked?.primitive?.id;
           if (pickedEntity?.polygon && pickedEntity.properties?.Name) {
+            const rawName = pickedEntity.properties.Name.getValue?.();
+            const polityName = typeof rawName === 'string' ? rawName.trim() : '';
+            if (polityName && window.matchMedia('(min-width: 681px)').matches) {
+              selectedPolityLabel = viewer.entities.add({
+                position: Cesium.Cartesian3.fromDegrees(lng, lat),
+                label: {
+                  text: polityName,
+                  font: '600 13px Arial, sans-serif',
+                  style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                  fillColor: Cesium.Color.fromCssColorString('#fff8e8'),
+                  outlineColor: Cesium.Color.fromCssColorString('#18251d'),
+                  outlineWidth: 3,
+                  showBackground: true,
+                  backgroundColor: Cesium.Color.fromCssColorString('#18251d').withAlpha(0.88),
+                  backgroundPadding: new Cesium.Cartesian2(9, 6),
+                  pixelOffset: new Cesium.Cartesian2(0, -18),
+                  verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                  disableDepthTestDistance: Number.POSITIVE_INFINITY
+                }
+              });
+            }
             showHistoricalPolity(pickedEntity, lat, lng);
+            viewer.scene.requestRender();
             return;
           }
         }
@@ -2036,6 +2068,7 @@
       }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
       document.getElementById('resetMap').addEventListener('click', () => {
+        clearSelectedPolityLabel();
         window.dispatchEvent(new Event('archive:map-location-selected'));
         viewer.camera.flyTo({ ...initialView, duration: 1.1 });
         if (selectedMarker) {

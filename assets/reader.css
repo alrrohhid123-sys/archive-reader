@@ -173,3 +173,43 @@ body.reader-body{
 @media(prefers-reduced-motion:reduce){
   .reader-article *{scroll-behavior:auto!important}
 }
+
+
+/* Compact, collapsible table of contents on small screens. */
+.reader-toc-toggle{display:none}
+@media(max-width:680px){
+ .reader-aside{display:block!important;margin:0 0 22px}
+ .reader-toc-head{margin:0 0 8px}
+ .reader-toc-toggle{
+  width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 12px;border:1px solid #e0e4dc;border-radius:9px;background:rgba(255,254,250,.82);
+  color:#34483a;text-align:left;cursor:pointer;font-family:var(--reader-sans)
+ }
+ .reader-toc-labels{display:grid;gap:3px;min-width:0}
+ .reader-toc-labels .reader-aside-title{margin:0;font-size:8px;line-height:1.2;letter-spacing:.14em}
+ .reader-toc-summary{font:600 11px/1.3 var(--reader-sans);color:#526b58}
+ .reader-toc-toggle-meta{display:inline-flex;align-items:center;gap:9px;flex:none;color:#667368;font:600 10px/1 var(--reader-sans)}
+ .reader-toc-chevron{font:600 17px/1 var(--reader-sans);transition:transform .18s ease}
+ .reader-aside.is-collapsed .reader-toc-chevron{transform:rotate(-90deg)}
+ #readerContents{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;
+  margin:0 0 14px;padding:10px 0 2px;border:0;border-top:1px solid #e3e6df;
+ }
+ #readerContents a{
+  position:relative;display:block;min-width:0;padding:7px 7px 7px 25px;
+  border-radius:5px;color:#59665c;font:500 11px/1.35 var(--reader-sans);
+  overflow-wrap:anywhere;white-space:normal;
+ }
+ #readerContents a::before{
+  content:counter(reader-section,decimal-leading-zero);counter-increment:reader-section;
+  position:absolute;left:6px;top:8px;color:#929c91;font:600 9px/1.2 var(--reader-sans);
+ }
+ #readerContents{counter-reset:reader-section}
+ #readerContents a.is-active{background:#e9eee7;color:#304b37;font-weight:700}
+ .reader-aside.is-collapsed #readerContents{display:none}
+ .reader-aside.is-collapsed{margin-bottom:18px}
+}
+@media(max-width:360px){
+ #readerContents{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+@media(prefers-reduced-motion:reduce){.reader-toc-chevron{transition:none}}

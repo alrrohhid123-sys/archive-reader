@@ -44,7 +44,7 @@
   tocAction.textContent=expanded?(lang==='id'?'Tutup daftar isi':'Hide contents'):(lang==='id'?'Lihat daftar isi':'View contents');
  };
  setTocExpanded(!mobileToc.matches);
- tocToggle.addEventListener('click',()=>setTocExpanded(tocToggle.getAttribute('aria-expanded')!=='true'));
+ tocToggle.addEventListener('click',()=>{if(mobileToc.matches)setTocExpanded(tocToggle.getAttribute('aria-expanded')!=='true');});
  mobileToc.addEventListener?.('change',event=>setTocExpanded(!event.matches));
 
  document.querySelector('.reader-footer span:last-child').textContent=lang==='id'?'Konten ditampilkan dengan atribusi ke sumber aslinya.':'Content is reproduced from its attributed source.';

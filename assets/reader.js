@@ -32,7 +32,21 @@
  }[lang];
  document.documentElement.lang=lang;
  document.querySelector('.reader-back span').textContent=text.back;
- document.querySelector('.reader-aside-title').textContent=lang==='id'?'DALAM ARTIKEL INI':'IN THIS ARTICLE';
+ document.querySelector('.reader-aside-title').textContent=lang==='id'?'DAFTAR ISI':'IN THIS ARTICLE';
+ const tocToggle=document.getElementById('readerTocToggle');
+ const tocAction=document.getElementById('readerTocAction');
+ const tocSummary=document.getElementById('readerTocSummary');
+ const tocAside=document.querySelector('.reader-aside');
+ const mobileToc=window.matchMedia('(max-width:680px)');
+ const setTocExpanded=(expanded)=>{
+  tocAside.classList.toggle('is-collapsed',!expanded);
+  tocToggle.setAttribute('aria-expanded',String(expanded));
+  tocAction.textContent=expanded?(lang==='id'?'Tutup daftar isi':'Hide contents'):(lang==='id'?'Lihat daftar isi':'View contents');
+ };
+ setTocExpanded(!mobileToc.matches);
+ tocToggle.addEventListener('click',()=>setTocExpanded(tocToggle.getAttribute('aria-expanded')!=='true'));
+ mobileToc.addEventListener?.('change',event=>setTocExpanded(!event.matches));
+
  document.querySelector('.reader-footer span:last-child').textContent=lang==='id'?'Konten ditampilkan dengan atribusi ke sumber aslinya.':'Content is reproduced from its attributed source.';
  if(!title){titleNode.textContent=text.missing;articleNode.textContent=text.missing;return;}
  titleNode.textContent=title.replace(/_/g,' ');
@@ -95,10 +109,11 @@
    if(!headings.length){
     const note=document.createElement('span');note.textContent=text.empty;contentsNode.append(note);
    }
+   tocSummary.textContent=headings.length+' '+(lang==='id'?'BAB':'SECTIONS');
    headings.forEach((heading,index)=>{
     const id='section-'+index;heading.id=id;
     const link=document.createElement('a');link.href='#'+id;link.textContent=heading.textContent.replace(/\[.*?\]/g,'').trim();
-    link.addEventListener('click',()=>setActiveSection(id));
+    link.addEventListener('click',()=>{setActiveSection(id);if(mobileToc.matches)setTocExpanded(false);});
     contentsNode.append(link);
    });
    articleNode.querySelectorAll('table').forEach(table=>{

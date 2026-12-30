@@ -675,7 +675,7 @@
     "publisher": { "@type": "Organization", "name": "Archive Figure" }
   }
   </script>
-  <link rel="stylesheet" href="assets/interface.css?v=readability-d28e978">
+  <link rel="stylesheet" href="assets/interface.css?v=historical-timeline-info-1">
 </head>
 <body>
   <a class="skip-link" href="#map" data-id="Lewati ke atlas" data-en="Skip to atlas">Lewati ke atlas</a>
@@ -758,6 +758,10 @@
             <div class="map-status historical-status" id="historicalStatus" role="status" aria-live="polite">HISTORICAL LAYER · LOADING</div>
             <div class="globe-scale">3D INTERACTIVE GLOBE</div>
           </div>
+          <section class="historical-timeline-info" id="historicalTimelineInfo" aria-live="polite" hidden>
+            <div class="historical-timeline-kicker" data-id="WILAYAH TERPILIH" data-en="SELECTED TERRITORY">WILAYAH TERPILIH</div>
+            <div class="historical-timeline-content" id="historicalTimelineContent"></div>
+          </section>
           <aside class="side-panel" aria-live="polite">
             <div class="panel-label" data-id="LOKASI TERPILIH" data-en="SELECTED LOCATION">LOKASI TERPILIH</div>
             <h2 class="panel-title" id="locationTitle" data-id="Pilih titik pada peta" data-en="Select a point on the map">Pilih titik pada peta</h2>
@@ -856,6 +860,107 @@
     let selectedCentury = 21;
     let selectedYear = new Date().getFullYear();
     let currentLanguage = 'id';
+    let selectedPolityInfoRequest = 0;
+    let selectedPolityInfoData = null;
+
+    function clearHistoricalTimelineInfo() {
+      selectedPolityInfoRequest++;
+      selectedPolityInfoData = null;
+      const panel = document.getElementById('historicalTimelineInfo');
+      const content = document.getElementById('historicalTimelineContent');
+      if (content) content.replaceChildren();
+      if (panel) panel.hidden = true;
+    }
+
+    function renderHistoricalTimelineInfo(data) {
+      const panel = document.getElementById('historicalTimelineInfo');
+      const content = document.getElementById('historicalTimelineContent');
+      if (!panel || !content || !data) return;
+      const isId = currentLanguage === 'id';
+      content.replaceChildren();
+
+      const heading = document.createElement('h2');
+      heading.className = 'historical-timeline-name';
+      heading.textContent = data.polity?.label || data.title;
+      content.appendChild(heading);
+
+      const summary = document.createElement('p');
+      summary.className = 'historical-timeline-summary';
+      summary.textContent = data.polity?.description || (isId
+        ? 'Deskripsi ensiklopedis belum tersedia. Nama wilayah dan tahun peta berasal dari rekonstruksi historis Cliopatria.'
+        : 'No encyclopedic description is available. The territory name and map year come from the Cliopatria historical reconstruction.');
+      content.appendChild(summary);
+
+      const details = document.createElement('div');
+      details.className = 'historical-timeline-details';
+      const formatHistoricalYear = value => value <= 0
+        ? Math.abs(value) + (isId ? ' SM' : ' BCE')
+        : value + (isId ? ' M' : ' CE');
+      const rows = [[isId ? 'Tahun peta' : 'Map year', formatHistoricalYear(data.snapshot)]];
+      if (data.type) rows.push([isId ? 'Jenis wilayah' : 'Territory type', data.type]);
+      if (data.polity?.start !== null && data.polity?.start !== undefined) rows.push([isId ? 'Berdiri' : 'Established', formatHistoricalYear(data.polity.start)]);
+      if (data.polity?.end !== null && data.polity?.end !== undefined) rows.push([isId ? 'Berakhir' : 'Ended', formatHistoricalYear(data.polity.end)]);
+      if (data.polity?.capital?.length) rows.push([isId ? 'Ibu kota' : 'Capital', data.polity.capital.join(', ')]);
+      if (data.polity?.rulers?.length) rows.push([isId ? 'Penguasa tercatat' : 'Recorded rulers', data.polity.rulers.slice(0, 4).join(', ')]);
+      if (data.polity?.regions?.length) rows.push([isId ? 'Kawasan' : 'Region', data.polity.regions.join(', ')]);
+      if (data.polity?.countries?.length) rows.push([isId ? 'Negara terkait' : 'Associated states', data.polity.countries.join(', ')]);
+      rows.forEach(([label, value]) => {
+        const row = document.createElement('div');
+        row.className = 'historical-timeline-row';
+        const key = document.createElement('span');
+        key.textContent = label;
+        const val = document.createElement('strong');
+        val.textContent = value;
+        row.append(key, val);
+        details.appendChild(row);
+      });
+      content.appendChild(details);
+
+      const footer = document.createElement('div');
+      footer.className = 'historical-timeline-source';
+      footer.textContent = (isId ? 'Peta: Cliopatria v1.2 · Detail: ' : 'Map: Cliopatria v1.2 · Details: ')
+        + (data.polity ? 'Wikidata' : (isId ? 'belum ditemukan di Wikidata' : 'not found in Wikidata'));
+      content.appendChild(footer);
+
+      if (data.polity?.id || data.polity?.article) {
+        const links = document.createElement('div');
+        links.className = 'historical-timeline-links';
+        if (data.polity?.id) {
+          const source = document.createElement('a');
+          source.href = 'https://www.wikidata.org/wiki/' + data.polity.id;
+          source.target = '_blank';
+          source.rel = 'noopener noreferrer';
+          source.textContent = isId ? 'Sumber Wikidata ↗' : 'Wikidata source ↗';
+          links.appendChild(source);
+        }
+        if (data.polity?.article) {
+          const article = document.createElement('a');
+          article.href = data.polity.article;
+          article.target = '_blank';
+          article.rel = 'noopener noreferrer';
+          article.textContent = isId ? 'Baca artikel ↗' : 'Read article ↗';
+          links.appendChild(article);
+        }
+        content.appendChild(links);
+      }
+
+      const note = document.createElement('p');
+      note.className = 'historical-timeline-note';
+      note.textContent = isId
+        ? 'Batas wilayah merupakan rekonstruksi indikatif. Data Wikidata dapat tidak lengkap.'
+        : 'Territorial boundaries are indicative reconstructions. Wikidata details may be incomplete.';
+      content.appendChild(note);
+      panel.hidden = false;
+    }
+
+    window.addEventListener('archive:map-location-selected', clearHistoricalTimelineInfo);
+    window.addEventListener('archive:select-entity', clearHistoricalTimelineInfo);
+    window.addEventListener('archive:language-change', () => {
+      if (selectedPolityInfoData && !document.body.classList.contains('globe-focus-mode')) {
+        renderHistoricalTimelineInfo(selectedPolityInfoData);
+      }
+    });
+
 
     function clearSelectedPolityLabel() {
       if (selectedPolityLabel && viewer && !viewer.isDestroyed()) {
@@ -1109,12 +1214,20 @@
     }
 
     async function showHistoricalPolity(entity, lat, lng) {
+      const infoRequest = ++selectedPolityInfoRequest;
+      const showTimelineInfo = !document.body.classList.contains('globe-focus-mode');
+
       const rawName = entity.properties?.Name?.getValue?.();
       const name = typeof rawName === 'string' ? rawName.trim() : '';
       const rawYear = entity.properties?.Year?.getValue?.();
       const snapshot = Number.isFinite(Number(rawYear)) ? Number(rawYear) : historicalTargetYear();
       const type = entity.properties?.Type?.getValue?.();
       const title = name || (currentLanguage === 'id' ? 'Wilayah historis' : 'Historical territory');
+      if (showTimelineInfo) {
+        selectedPolityInfoData = { title, snapshot, type, lat, lng, polity: null };
+        renderHistoricalTimelineInfo(selectedPolityInfoData);
+      }
+
       const panelTitle = document.getElementById('locationTitle');
       const description = document.getElementById('locationDescription');
       const count = document.getElementById('nearbyCount');
@@ -1135,6 +1248,12 @@
       list.appendChild(loading);
       try {
         const polity = name ? await findHistoricalPolity(name) : null;
+        if (infoRequest !== selectedPolityInfoRequest) return;
+        if (showTimelineInfo) {
+          selectedPolityInfoData = { title, snapshot, type, lat, lng, polity };
+          renderHistoricalTimelineInfo(selectedPolityInfoData);
+        }
+
         list.replaceChildren();
         count.textContent = polity ? '1' : '0';
         const card = document.createElement('article');
@@ -1196,7 +1315,12 @@
           : 'Note: Cliopatria boundaries are indicative reconstructions. Wikidata details may be incomplete; capitals/rulers are shown only when recorded and are not assumed to apply throughout the entire period.';
         list.appendChild(note);
       } catch (error) {
+        if (infoRequest !== selectedPolityInfoRequest) return;
         console.error('Historical polity lookup failed:', error);
+        if (showTimelineInfo) {
+          selectedPolityInfoData = { title, snapshot, type, lat, lng, polity: null };
+          renderHistoricalTimelineInfo(selectedPolityInfoData);
+        }
         count.textContent = '0';
         list.replaceChildren();
         const fallback = document.createElement('p');
@@ -1946,6 +2070,7 @@
       const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
       handler.setInputAction((movement) => {
         clearSelectedPolityLabel();
+        clearHistoricalTimelineInfo();
         const cartesian = viewer.camera.pickEllipsoid(movement.position, viewer.scene.globe.ellipsoid);
         if (!cartesian) return;
         const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
